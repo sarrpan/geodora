@@ -1,0 +1,2873 @@
+<!DOCTYPE html>
+<html lang="el" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BaseEnglish Pro — Εκμάθηση Αγγλικών</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS για απευθείας ανάγνωση αρχείων Excel (.xlsx / .xls) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 3D Flashcard Flip Utilities */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Pulse animation for active microphone */
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: micPulse 1.3s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ===================================================================== -->
+  <!-- HEADER & NAVIGATION                                                   -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-brand-500/20">
+            BE
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+              BaseEnglish <span class="text-brand-600 dark:text-brand-400">Pro</span>
+            </h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Εκμάθηση Αγγλικού Λεξιλογίου</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            Αρχική
+          </button>
+          <button onclick="switchTab('practice')" data-tab="practice" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            Εξάσκηση
+          </button>
+          <button onclick="switchTab('vocab')" data-tab="vocab" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            Λεξιλόγιο
+          </button>
+          <button onclick="switchTab('import')" data-tab="import" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">
+            Εισαγωγή από Access
+          </button>
+        </nav>
+
+        <!-- Right Controls: Voice Accent + Theme Toggle -->
+        <div class="flex items-center gap-2">
+          <select id="voiceAccentSelect" onchange="saveVoiceSettings()" title="Προφορά" class="text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="en-GB">🇬🇧 UK</option>
+            <option value="en-US">🇺🇸 US</option>
+          </select>
+
+          <button id="voiceSpeedBtn" onclick="toggleVoiceSpeed()" title="Ταχύτητα προφοράς" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold transition-colors">
+            1.0x
+          </button>
+
+          <button id="apiKeySettingsBtn" onclick="openApiSettingsModal()" title="Ρυθμίσεις Gemini API (Δημιουργία Προτάσεων)" class="relative p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+            <svg class="w-4 h-4 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span id="apiKeyDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+
+          <button onclick="toggleDarkMode()" title="Αλλαγή θέματος" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+            <svg id="iconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.71-.71M6.34 6.34l-.71-.71m12.73 0l-.71.71M6.34 17.66l-.71.71M12 7a5 5 0 100 10 5 5 0 000-10z" />
+            </svg>
+            <svg id="iconMoon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation -->
+      <nav class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          Αρχική
+        </button>
+        <button onclick="switchTab('practice')" data-tab="practice" class="nav-btn shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          Εξάσκηση
+        </button>
+        <button onclick="switchTab('vocab')" data-tab="vocab" class="nav-btn shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          Λεξιλόγιο
+        </button>
+        <button onclick="switchTab('import')" data-tab="import" class="nav-btn shrink-0 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          Εισαγωγή
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: DASHBOARD (ΑΡΧΙΚΗ)                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-dashboard" class="tab-section space-y-6">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-brand-600 via-indigo-600 to-violet-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-brand-600/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm mb-3">
+            Έξυπνη Εξάσκηση • Φωνητικός Έλεγχος • Excel / Access
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Καλώς ήρθες στο BaseEnglish Pro</h2>
+          <p class="text-indigo-100 text-sm sm:text-base mt-1.5 max-w-2xl">
+            Εξασκήσου με γραπτές ή προφορικές απαντήσεις, παρακολούθησε την πρόοδό σου ανά επίπεδο (A1–C2) και φέρε εύκολα όλο το λεξιλόγιό σου από Access ή Excel.
+          </p>
+        </div>
+        <button onclick="switchTab('practice')" class="shrink-0 px-5 py-3 rounded-2xl bg-white text-brand-700 hover:bg-indigo-50 font-bold text-sm shadow-md transition-all active:scale-95">
+          Έναρξη Εξάσκησης →
+        </button>
+      </div>
+
+      <!-- KPI Stat Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Σύνολο Εγγραφών</p>
+          <p id="statTotal" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+          <p class="text-xs text-slate-400 mt-1">Λέξεις, προτάσεις, σύνδεσμοι</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Γνωστές</p>
+          <p id="statKnown" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">0</p>
+          <p id="statKnownPct" class="text-xs text-slate-400 mt-1">0% του συνόλου</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Δύσκολες</p>
+          <p id="statDifficult" class="text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">0</p>
+          <p class="text-xs text-slate-400 mt-1">Για στοχευμένη επανάληψη</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Ποσοστό Επιτυχίας</p>
+          <p id="statAccuracy" class="text-3xl font-extrabold text-brand-600 dark:text-brand-400 mt-2">—</p>
+          <p id="statAttempts" class="text-xs text-slate-400 mt-1">0 απαντήσεις συνολικά</p>
+        </div>
+      </div>
+
+      <!-- Progress Grids -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- By CEFR Level -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <h3 class="font-bold text-base text-slate-900 dark:text-white mb-4">Πρόοδος ανά Επίπεδο (CEFR)</h3>
+          <div id="levelProgressContainer" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- By Category + History -->
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900 dark:text-white mb-4">Κατανομή ανά Κατηγορία</h3>
+            <div id="categoryProgressContainer" class="space-y-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Session Log (tblElegxos replacement) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">Ιστορικό Εξάσκησης</h3>
+              <button onclick="clearSessionHistory()" class="text-xs font-semibold text-slate-400 hover:text-rose-500 transition-colors">
+                Εκκαθάριση
+              </button>
+            </div>
+            <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto text-sm">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PRACTICE (ΕΞΑΣΚΗΣΗ)                                          -->
+    <!-- =================================================================== -->
+    <section id="tab-practice" class="tab-section hidden space-y-6">
+      <!-- Filters Bar -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Λειτουργία</label>
+            <select id="practiceMode" onchange="initPracticeSession()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="en-gr">Αγγλικά → Ελληνικά (Φωνητική ανοχή)</option>
+              <option value="gr-en">Ελληνικά → Αγγλικά (Αυστηρή ορθογραφία)</option>
+              <option value="listen-spell">🎧 Ακουστική Ορθογραφία (Ακούω → Γράφω Αγγλικά)</option>
+              <option value="listen-en-gr">🎧 Ακουστική: Αγγλικά → Ελληνικά (Φωνητικά / Γραπτά)</option>
+              <option value="listen-gr-en">🎧 Ακουστική: Ελληνικά → Αγγλικά (Φωνητικά / Γραπτά)</option>
+              <option value="flashcards">3D Flashcards (Κάρτες)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Είδος</label>
+            <select id="practiceType" onchange="onCategoryFilterChange()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">Όλα</option>
+              <option value="word">Λέξεις</option>
+              <option value="sentence">Προτάσεις</option>
+              <option value="conjunction">Σύνδεσμοι</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Επίπεδο</label>
+            <select id="practiceLevel" onchange="onCategoryFilterChange()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">Όλα</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Φίλτρο Προόδου</label>
+            <select id="practiceStatus" onchange="initPracticeSession()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="smart">Έξυπνη Επανάληψη (Προτεραιότητα σε λάθη)</option>
+              <option value="all">Όλες (Τυχαία σειρά)</option>
+              <option value="learning">Μη Γνωστές</option>
+              <option value="difficult">Μόνο Δύσκολες</option>
+              <option value="known">Μόνο Γνωστές</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Μέρος του Λόγου</label>
+            <select id="practicePos" onchange="onCategoryFilterChange()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">Όλα τα Μέρη Λόγου</option>
+              <option value="noun">Ουσιαστικό (noun)</option>
+              <option value="verb">Ρήμα (verb)</option>
+              <option value="adjective">Επίθετο (adjective)</option>
+              <option value="adverb">Επίρρημα (adverb)</option>
+              <option value="preposition">Πρόθεση (preposition)</option>
+              <option value="conjunction">Σύνδεσμος (conjunction)</option>
+              <option value="pronoun">Αντωνυμία (pronoun)</option>
+              <option value="determiner">Προσδιοριστής (determiner)</option>
+              <option value="modal verb">Βοηθητικό (modal verb)</option>
+              <option value="number">Αριθμητικό (number)</option>
+              <option value="interjection">Επιφώνημα (interjection)</option>
+              <option value="article">Άρθρο (article)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Λέξεις ανά Γύρο</label>
+            <select id="practiceLimit" onchange="initPracticeSession()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="10">10 λέξεις</option>
+              <option value="20" selected>20 λέξεις</option>
+              <option value="30">30 λέξεις</option>
+              <option value="50">50 λέξεις</option>
+              <option value="100">100 λέξεις</option>
+              <option value="all">Όλες της ομάδας</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Ομάδες Εκμάθησης</label>
+            <select id="practiceGroupSize" onchange="onGroupSizeChange()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">Χωρίς ομάδες (Όλες)</option>
+              <option value="20">Ομάδες των 20 λέξεων</option>
+              <option value="50">Ομάδες των 50 λέξεων</option>
+              <option value="100">Ομάδες των 100 λέξεων</option>
+              <option value="200">Ομάδες των 200 λέξεων</option>
+            </select>
+          </div>
+
+          <div id="practiceGroupSelectWrap" class="hidden sm:col-span-2 lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Επιλογή Ομάδας (δεν δίνει νέες μέχρι να αλλάξεις ομάδα)</label>
+            <select id="practiceGroupIndex" onchange="initPracticeSession()" class="w-full rounded-xl border border-brand-300 dark:border-brand-700 bg-brand-50/50 dark:bg-brand-900/20 px-3 py-2.5 text-sm font-semibold text-brand-900 dark:text-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Group Progress Banner -->
+      <div id="groupProgressBanner" class="hidden max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl p-4 border border-brand-200/80 dark:border-brand-800/60 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span id="groupBannerTitle" class="text-sm font-extrabold text-brand-700 dark:text-brand-300">Ομάδα 1</span>
+            <span id="groupBannerStats" class="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-2">0 / 100 γνωστές (0%)</span>
+          </div>
+          <button id="btnNextGroupBanner" onclick="goToNextGroup()" class="hidden px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-colors">
+            Επόμενη Ομάδα →
+          </button>
+        </div>
+        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="groupBannerBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="practiceEmptyState" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-10 border border-slate-200/80 dark:border-slate-800 text-center space-y-3">
+        <p id="practiceEmptyTitle" class="text-lg font-bold text-slate-800 dark:text-slate-100">Δεν βρέθηκαν εγγραφές με αυτά τα φίλτρα</p>
+        <p id="practiceEmptySub" class="text-sm text-slate-500 dark:text-slate-400">Δοκίμασε να αλλάξεις επίπεδο ή φίλτρο προόδου, ή πρόσθεσε νέες λέξεις.</p>
+        <div id="practiceEmptyActions" class="hidden pt-2">
+          <button onclick="goToNextGroup()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors">
+            Μετάβαση στην Επόμενη Ομάδα →
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Practice Arena -->
+      <div id="practiceArena" class="max-w-2xl mx-auto space-y-5">
+        <!-- Session Progress Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
+          <span id="practiceCounter">Κάρτα 1 / 10</span>
+          <div class="flex items-center gap-3">
+            <span id="practiceScoreBadge" class="text-emerald-600 dark:text-emerald-400">Σωστά: 0 | Λάθη: 0</span>
+            <button type="button" onclick="restartPracticeSession()" title="Ξεκίνημα νέου γύρου από την αρχή" class="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold transition-colors">
+              ↻ Νέος Γύρος
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="practiceProgressBar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- QUIZ CARD (en-gr & gr-en) -->
+        <div id="quizCardContainer" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none space-y-6">
+          <!-- Badges & Audio -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="quizBadges" class="flex flex-wrap items-center gap-1.5"></div>
+            <button id="quizSpeakBtn" onclick="speakCurrentCard()" title="Ακρόαση προφοράς" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/50 text-xs font-semibold transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              </svg>
+              Ακρόαση
+            </button>
+          </div>
+
+          <!-- Prompt Word / Sentence -->
+          <div class="text-center py-4 space-y-3">
+            <p id="quizPromptLabel" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Μετάφρασε στα Ελληνικά</p>
+
+            <!-- Listening Mode Audio Player (hidden in visual modes) -->
+            <div id="listeningControlsBox" class="hidden flex flex-col items-center gap-3 py-1">
+              <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button type="button" onclick="speakCurrentPrompt(false)" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-violet-600 hover:from-brand-700 hover:to-violet-700 text-white font-extrabold text-base shadow-md shadow-brand-600/25 active:scale-95 transition-all">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                  Άκουσε τη λέξη
+                </button>
+                <button type="button" onclick="speakCurrentPrompt(true)" title="Αργή ακρόαση (0.65x)" class="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-colors">
+                  🐢 Αργά
+                </button>
+              </div>
+              <p id="listeningHiddenNotice" class="text-xs text-slate-400">Η λέξη παραμένει κρυφή μέχρι να απαντήσεις</p>
+            </div>
+
+            <h3 id="quizPromptText" onclick="handlePromptClick()" class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words cursor-pointer hover:text-brand-600 dark:hover:text-brand-400 transition-colors" title="Πάτησε για ακρόαση">
+              —
+            </h3>
+            <p id="quizPromptSub" class="text-xs text-slate-400 hidden">Πάτησε πάνω στη λέξη για να ακούσεις την προφορά της</p>
+          </div>
+
+          <!-- Answer Input + Microphone -->
+          <div class="space-y-3">
+            <div class="relative flex items-center">
+              <input
+                type="text"
+                id="quizAnswerInput"
+                autocomplete="off"
+                placeholder="Γράψε ή πες την απάντησή σου..."
+                class="w-full pl-4 pr-14 py-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-base font-medium focus:outline-none focus:border-brand-500 transition-colors"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleQuizEnter(); }"
+              />
+              <button
+                id="micBtn"
+                type="button"
+                onclick="toggleVoiceInput()"
+                title="Προφορική απάντηση (Μικρόφωνο)"
+                class="absolute right-2 p-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-brand-600 hover:text-white transition-colors"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8" />
+                </svg>
+              </button>
+            </div>
+            <p id="micStatusText" class="text-xs text-center text-rose-500 font-semibold hidden">
+              Ακούω... Πες την απάντησή σου τώρα.
+            </p>
+
+            <!-- Big Voice Answer Button for Listening Modes -->
+            <div id="bigVoiceAnswerWrap" class="hidden">
+              <button type="button" id="bigMicBtn" onclick="toggleVoiceInput()" class="w-full py-3 rounded-2xl border-2 border-brand-200 dark:border-brand-800 bg-brand-50/70 dark:bg-brand-900/20 hover:bg-brand-100 dark:hover:bg-brand-900/40 text-brand-700 dark:text-brand-300 font-bold text-sm flex items-center justify-center gap-2 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8" />
+                </svg>
+                <span id="bigMicBtnLabel">🎤 Πάτησε για Φωνητική Απάντηση</span>
+              </button>
+            </div>
+
+            <!-- Hint Box (1-step full answer reveal) -->
+            <div id="quizHintBox" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/60 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+              <span class="font-bold">Υπόδειξη:</span> <span id="quizHintText" class="font-semibold"></span>
+            </div>
+
+            <!-- Feedback Box -->
+            <div id="quizFeedbackBox" class="hidden rounded-2xl px-4 py-3.5 text-sm border"></div>
+
+            <!-- AI Generated Sentence Box -->
+            <div id="quizAiSentenceBox" class="hidden rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 px-4 py-3.5 text-sm space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">✨ Πρόταση Παράδειγμα</p>
+                  <p id="quizAiSentenceEn" class="font-semibold text-slate-900 dark:text-white leading-snug"></p>
+                </div>
+                <button type="button" onclick="speakGeneratedSentence()" title="Ακρόαση πρότασης" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-bold transition-colors">
+                  🔊 Ακρόαση
+                </button>
+              </div>
+              <div id="quizAiSentenceGrWrap" class="pt-1 border-t border-indigo-200/60 dark:border-indigo-800/50">
+                <p id="quizAiSentenceGr" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 hidden"></p>
+                <button type="button" id="btnRevealAiGr" onclick="revealAiSentenceGreek()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  Εμφάνιση ελληνικής μετάφρασης
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="generateAiSentence('quiz')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  ↻ Άλλη πρόταση
+                </button>
+                <button type="button" id="btnSaveAiSentenceQuiz" onclick="saveGeneratedSentence()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
+                  + Αποθήκευση στις Προτάσεις
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+            <div class="flex items-center gap-2">
+              <button id="btnHint" onclick="showOneStepHint()" class="px-4 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-sm font-bold transition-colors">
+                Υπόδειξη
+              </button>
+              <button id="btnGenSentenceQuiz" onclick="generateAiSentence('quiz')" title="Δημιουργία πρότασης με Gemini AI" class="px-3.5 py-2.5 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 text-xs sm:text-sm font-bold transition-colors">
+                ✨ Πρόταση
+              </button>
+              <button id="btnMarkKnown" onclick="toggleCurrentItemFlag('known')" class="px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-colors">
+                ✓ Γνωστή
+              </button>
+              <button id="btnMarkDifficult" onclick="toggleCurrentItemFlag('difficult')" class="px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-colors">
+                ★ Δύσκολη
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="btnCheckAnswer" onclick="checkQuizAnswer()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm transition-colors">
+                Έλεγχος
+              </button>
+              <button id="btnNextCard" onclick="nextPracticeCard()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors">
+                Επόμενη →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D FLASHCARD CONTAINER -->
+        <div id="flashcardContainer" class="hidden space-y-5">
+          <div class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer" onclick="flipFlashcard()">
+            <div id="flashcardInner" class="relative w-full h-full transition-transform duration-500 transform-style-3d">
+              <!-- Front -->
+              <div class="absolute inset-0 backface-hidden bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-lg flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <div id="fcBadgesFront" class="flex flex-wrap gap-1.5"></div>
+                  <button onclick="event.stopPropagation(); speakCurrentCard();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-100">
+                    🔊 Ακρόαση
+                  </button>
+                </div>
+                <div class="text-center px-2">
+                  <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Αγγλικά</p>
+                  <h3 id="fcFrontText" class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white break-words">—</h3>
+                </div>
+                <p class="text-center text-xs text-slate-400">Πάτησε την κάρτα για να δεις τη μετάφραση</p>
+              </div>
+
+              <!-- Back -->
+              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-brand-600 to-violet-700 text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Ελληνικά</span>
+                  <button onclick="event.stopPropagation(); speakCurrentCard();" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold">
+                    🔊 Ακρόαση
+                  </button>
+                </div>
+                <div class="text-center px-2">
+                  <h3 id="fcBackText" class="text-2xl sm:text-3xl font-extrabold break-words">—</h3>
+                </div>
+                <p class="text-center text-xs text-indigo-200">Πάτησε ξανά για επιστροφή</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="btnGenSentenceFc" onclick="generateAiSentence('flashcard')" class="px-4 py-3 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 font-bold text-sm transition-colors">
+              ✨ Δημιουργία Πρότασης
+            </button>
+            <button onclick="rateFlashcard(false)" class="px-5 py-3 rounded-xl bg-rose-100 dark:bg-rose-900/30 hover:bg-rose-200 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-bold text-sm transition-colors">
+              Δεν την ήξερα (Δύσκολη)
+            </button>
+            <button onclick="rateFlashcard(true)" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+              Την ήξερα (Σωστό) →
+            </button>
+          </div>
+
+          <div id="fcAiSentenceBox" class="hidden rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 px-4 py-3.5 text-sm space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">✨ Πρόταση Παράδειγμα</p>
+                <p id="fcAiSentenceEn" class="font-semibold text-slate-900 dark:text-white leading-snug"></p>
+                <p id="fcAiSentenceGr" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300"></p>
+              </div>
+              <button type="button" onclick="speakGeneratedSentence()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs font-bold transition-colors">
+                🔊 Ακρόαση
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-indigo-200/60 dark:border-indigo-800/50">
+              <button type="button" onclick="generateAiSentence('flashcard')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                ↻ Άλλη πρόταση
+              </button>
+              <button type="button" id="btnSaveAiSentenceFc" onclick="saveGeneratedSentence()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
+                + Αποθήκευση στις Προτάσεις
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: VOCABULARY MANAGER (ΛΕΞΙΛΟΓΙΟ)                               -->
+    <!-- =================================================================== -->
+    <section id="tab-vocab" class="tab-section hidden space-y-5">
+      <!-- Top Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Λεξιλόγιο & Διαχείριση</h2>
+          <p id="vocabCountLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Φόρτωση...</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportVocabularyCSV()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+            Εξαγωγή CSV
+          </button>
+          <button onclick="exportVocabularyJSON()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+            Backup JSON
+          </button>
+          <button onclick="openItemModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
+            + Προσθήκη Νέας Εγγραφής
+          </button>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input
+          type="text"
+          id="vocabSearch"
+          oninput="renderVocabTable()"
+          placeholder="Αναζήτηση σε Αγγλικά ή Ελληνικά..."
+          class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+        />
+
+        <select id="vocabFilterType" onchange="renderVocabTable()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="all">Όλα τα Είδη</option>
+          <option value="word">Λέξεις</option>
+          <option value="sentence">Προτάσεις</option>
+          <option value="conjunction">Σύνδεσμοι</option>
+        </select>
+
+        <select id="vocabFilterLevel" onchange="renderVocabTable()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="all">Όλα τα Επίπεδα</option>
+          <option value="A1">A1</option>
+          <option value="A2">A2</option>
+          <option value="B1">B1</option>
+          <option value="B2">B2</option>
+          <option value="C1">C1</option>
+          <option value="C2">C2</option>
+        </select>
+
+        <select id="vocabFilterStatus" onchange="renderVocabTable()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="all">Όλες οι Καταστάσεις</option>
+          <option value="learning">Προς Εκμάθηση</option>
+          <option value="known">Γνωστές</option>
+          <option value="difficult">Δύσκολες</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3.5 px-4">Αγγλικά</th>
+                <th class="py-3.5 px-4">Ελληνικά</th>
+                <th class="py-3.5 px-4">Μέρος Λόγου</th>
+                <th class="py-3.5 px-4">Επίπεδο / Είδος</th>
+                <th class="py-3.5 px-4">Κατάσταση</th>
+                <th class="py-3.5 px-4 text-right">Ενέργειες</th>
+              </tr>
+            </thead>
+            <tbody id="vocabTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="vocabLoadMoreWrap" class="hidden p-4 text-center border-t border-slate-100 dark:border-slate-800">
+          <button onclick="loadMoreVocabRows()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-colors">
+            Εμφάνιση περισσότερων εγγραφών
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: IMPORT FROM ACCESS / EXCEL                                   -->
+    <!-- =================================================================== -->
+    <section id="tab-import" class="tab-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Εισαγωγή από Access / Excel</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Υποστηρίζει αρχεία Excel (.xlsx, .xls), CSV, JSON ή απευθείας Copy-Paste από πίνακα Access.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="confirmResetDefaults()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
+            Επαναφορά Δείγματος
+          </button>
+          <button onclick="confirmClearAll()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-xs font-semibold transition-colors">
+            Διαγραφή Όλων
+          </button>
+        </div>
+      </div>
+
+      <!-- Import Sources -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- File Dropzone -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="font-bold text-base text-slate-900 dark:text-white">1. Εισαγωγή από Αρχείο Excel / CSV / JSON</h3>
+          <div id="csvDropzone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 dark:hover:border-brand-400 rounded-2xl p-8 text-center transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/30">
+            <input type="file" id="csvFileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" class="hidden" onchange="handleFileSelect(event)" />
+            <svg class="w-10 h-10 mx-auto text-slate-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Σύρε ένα αρχείο Excel (.xlsx), CSV ή JSON εδώ</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ή κάνε κλικ για επιλογή από τον υπολογιστή</p>
+          </div>
+        </div>
+
+        <!-- Direct Copy-Paste -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="font-bold text-base text-slate-900 dark:text-white">2. Απευθείας Επικόλληση (Copy-Paste)</h3>
+          <textarea
+            id="pasteImportArea"
+            rows="5"
+            placeholder="Επικόλλησε γραμμές από Excel ή Access (χωρισμένες με Tab, ; ή ,)...&#10;Παράδειγμα:&#10;butter&#9;βούτυρο&#9;noun&#9;A1&#10;improve&#9;βελτιώνω, καλυτερεύω&#9;verb&#9;A2"
+            class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3.5 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+          ></textarea>
+          <button onclick="handlePastePreview()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition-colors">
+            Προεπισκόπηση Επικόλλησης
+          </button>
+        </div>
+      </div>
+
+      <!-- Import Column Mapping & Preview Box -->
+      <div id="importPreviewBox" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-brand-200 dark:border-brand-800/60 shadow-md space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base text-slate-900 dark:text-white">Αντιστοίχιση Στηλών & Προεπισκόπηση</h3>
+            <p id="importPreviewSummary" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" id="importHasHeader" onchange="renderImportPreviewTable()" class="rounded text-brand-600 focus:ring-brand-500" />
+            Η 1η γραμμή είναι επικεφαλίδες
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Αγγλικά *</label>
+            <select id="mapColEn" onchange="renderImportPreviewTable()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Ελληνικά *</label>
+            <select id="mapColGr" onchange="renderImportPreviewTable()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Μέρος Λόγου</label>
+            <select id="mapColPos" onchange="renderImportPreviewTable()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Επίπεδο</label>
+            <select id="mapColLevel" onchange="renderImportPreviewTable()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Είδος</label>
+            <select id="mapColType" onchange="renderImportPreviewTable()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-xs font-medium"></select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
+              <tr>
+                <th class="py-2.5 px-3">Αγγλικά</th>
+                <th class="py-2.5 px-3">Ελληνικά</th>
+                <th class="py-2.5 px-3">Μέρος Λόγου</th>
+                <th class="py-2.5 px-3">Επίπεδο</th>
+                <th class="py-2.5 px-3">Είδος</th>
+              </tr>
+            </thead>
+            <tbody id="importPreviewBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <button onclick="cancelImportPreview()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+            Ακύρωση
+          </button>
+          <button onclick="executeImport()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors">
+            Ολοκλήρωση Εισαγωγής
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD / EDIT VOCABULARY ITEM                                     -->
+  <!-- ===================================================================== -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Νέα Εγγραφή</h3>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItemForm(event)" class="space-y-4">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Αγγλικά *</label>
+          <input type="text" id="inputEn" required placeholder="π.χ. run" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Ελληνικά * (χώρισε πολλές ερμηνείες με κόμμα)</label>
+          <input type="text" id="inputGr" required placeholder="π.χ. τρέχω, διευθύνω, λειτουργώ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Μέρος Λόγου</label>
+            <input type="text" id="inputPos" placeholder="π.χ. verb, noun" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Επίπεδο</label>
+            <select id="inputLevel" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Είδος</label>
+            <select id="inputType" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="word">Λέξη</option>
+              <option value="sentence">Πρόταση</option>
+              <option value="conjunction">Σύνδεσμος</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+            Ακύρωση
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm">
+            Αποθήκευση
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CUSTOM CONFIRMATION (NO NATIVE confirm())                      -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">Επιβεβαίωση</h3>
+      <p id="confirmModalMessage" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+          Ακύρωση
+        </button>
+        <button id="confirmModalOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">
+          Επιβεβαίωση
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: GEMINI API SETTINGS                                            -->
+  <!-- ===================================================================== -->
+  <div id="apiSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Ρυθμίσεις Gemini AI</h3>
+        <button onclick="closeApiSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Καταχώρησε το δωρεάν Gemini API Key σου για να δημιουργείς αυτόματα προτάσεις-παραδείγματα κατά την εξάσκηση. Το κλειδί αποθηκεύεται <strong>μόνο τοπικά</strong> στον browser σου.
+      </p>
+      <form onsubmit="saveApiSettingsForm(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Gemini API Key</label>
+          <input type="password" id="inputGeminiApiKey" placeholder="AIza..." autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Μοντέλο Gemini</label>
+          <select id="inputGeminiModel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Προτεινόμενο • Γρήγορο)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="clearApiKey()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+            Διαγραφή κλειδιού
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeApiSettingsModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+              Ακύρωση
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-sm">
+              Αποθήκευση
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER                                          -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE & DEFAULT SEED VOCABULARY
+    // =========================================================================
+    const STORAGE_KEY_VOCAB = 'baseEnglishPro_vocab_v2';
+    const STORAGE_KEY_HISTORY = 'baseEnglishPro_history_v2';
+    const STORAGE_KEY_SETTINGS = 'baseEnglishPro_settings_v2';
+    const STORAGE_KEY_SESSION = 'baseEnglishPro_session_v2';
+
+    const DEFAULT_VOCAB = [
+      { id: 's1', en: 'butter', gr: 'βούτυρο', pos: 'noun', level: 'A1', type: 'word', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's2', en: 'run', gr: 'τρέχω, διευθύνω, λειτουργώ', pos: 'verb', level: 'A1', type: 'word', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's3', en: 'book', gr: 'βιβλίο, κάνω κράτηση', pos: 'noun / verb', level: 'A1', type: 'word', known: true, difficult: false, correct: 2, wrong: 0 },
+      { id: 's4', en: 'break', gr: 'σπάω, διάλειμμα, διακόπτω', pos: 'verb / noun', level: 'A1', type: 'word', known: false, difficult: true, correct: 0, wrong: 2 },
+      { id: 's5', en: 'change', gr: 'αλλάζω, αλλαγή, ρέστα', pos: 'verb / noun', level: 'A1', type: 'word', known: false, difficult: false, correct: 1, wrong: 0 },
+      { id: 's6', en: 'improve', gr: 'βελτιώνω, καλυτερεύω', pos: 'verb', level: 'A2', type: 'word', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's7', en: 'achieve', gr: 'πετυχαίνω, επιτυγχάνω, καταφέρνω', pos: 'verb', level: 'B1', type: 'word', known: false, difficult: true, correct: 0, wrong: 1 },
+      { id: 's8', en: 'reliable', gr: 'αξιόπιστος, έμπιστος', pos: 'adjective', level: 'B1', type: 'word', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's9', en: 'consequence', gr: 'συνέπεια, αποτέλεσμα', pos: 'noun', level: 'B2', type: 'word', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's10', en: 'inevitable', gr: 'αναπόφευκτος', pos: 'adjective', level: 'C1', type: 'word', known: false, difficult: true, correct: 0, wrong: 1 },
+      { id: 's11', en: 'because', gr: 'επειδή, γιατί, διότι', pos: 'conjunction', level: 'A1', type: 'conjunction', known: true, difficult: false, correct: 3, wrong: 0 },
+      { id: 's12', en: 'although', gr: 'αν και, παρόλο που, μολονότι', pos: 'conjunction', level: 'B1', type: 'conjunction', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's13', en: 'however', gr: 'ωστόσο, όμως, παρ\' όλα αυτά', pos: 'adverb', level: 'B1', type: 'conjunction', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's14', en: 'I would like a cup of coffee, please.', gr: 'Θα ήθελα ένα φλιτζάνι καφέ, παρακαλώ.', pos: 'phrase', level: 'A1', type: 'sentence', known: false, difficult: false, correct: 0, wrong: 0 },
+      { id: 's15', en: 'Could you please repeat that?', gr: 'Θα μπορούσατε να το επαναλάβετε αυτό;', pos: 'phrase', level: 'A2', type: 'sentence', known: false, difficult: false, correct: 0, wrong: 0 }
+    ];
+
+    let vocabList = [];
+    let sessionHistory = [];
+    let settings = { darkMode: false, accent: 'en-GB', rate: 1.0, geminiApiKey: '', geminiModel: 'gemini-3.5-flash-lite' };
+    let lastGeneratedSentence = null;
+
+    // Practice session state
+    let practiceQueue = [];
+    let practiceIndex = 0;
+    let sessionCorrect = 0;
+    let sessionWrong = 0;
+    let quizAnswered = false;
+    let isFlashcardFlipped = false;
+    let lastWrongUserAnswer = '';
+
+    // Speech Recognition state
+    let recognition = null;
+    let isListening = false;
+
+    // Import preview state
+    let rawParsedRows = [];
+
+    // Pagination limit for large vocab lists (e.g., 5000 words)
+    let vocabDisplayLimit = 100;
+
+    // Custom confirm callback
+    let confirmCallback = null;
+
+    function generateId() {
+      return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 2. PERSISTENCE (LOCALSTORAGE)
+    // =========================================================================
+    function loadAllData() {
+      try {
+        const savedVocab = localStorage.getItem(STORAGE_KEY_VOCAB);
+        vocabList = savedVocab ? JSON.parse(savedVocab) : JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+        if (!Array.isArray(vocabList)) vocabList = JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+
+        const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+        sessionHistory = savedHistory ? JSON.parse(savedHistory) : [];
+        if (!Array.isArray(sessionHistory)) sessionHistory = [];
+
+        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (savedSettings) {
+          settings = { ...settings, ...JSON.parse(savedSettings) };
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          settings.darkMode = true;
+        }
+      } catch (err) {
+        console.error('Load error:', err);
+        vocabList = JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+        sessionHistory = [];
+      }
+    }
+
+    function saveVocab() {
+      try {
+        localStorage.setItem(STORAGE_KEY_VOCAB, JSON.stringify(vocabList));
+      } catch (err) {
+        showToast('Δεν ήταν δυνατή η αποθήκευση (ίσως γέμισε η μνήμη του browser).', 'error');
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(sessionHistory.slice(0, 50)));
+      } catch (err) {
+        console.error('History save error:', err);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (err) {
+        console.error('Settings save error:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS: THEME, TABS, TOASTS, CONFIRM MODAL
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', !!settings.darkMode);
+    }
+
+    function toggleDarkMode() {
+      settings.darkMode = !settings.darkMode;
+      applyTheme();
+      saveSettings();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('dark:bg-slate-900', active);
+        btn.classList.toggle('text-brand-600', active);
+        btn.classList.toggle('dark:text-brand-400', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+      });
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'practice') {
+        if (practiceQueue.length > 0 && practiceIndex < practiceQueue.length) {
+          renderCurrentPracticeCard();
+        } else if (!restorePracticeSession()) {
+          initPracticeSession();
+        }
+      }
+      if (tabName === 'vocab') renderVocabTable();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmModalOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // =========================================================================
+    // 4. TEXT-TO-SPEECH (ON-DEMAND AUDIO PRONUNCIATION)
+    // =========================================================================
+    function applyVoiceControls() {
+      document.getElementById('voiceAccentSelect').value = settings.accent || 'en-GB';
+      document.getElementById('voiceSpeedBtn').textContent = settings.rate < 0.9 ? '0.7x' : '1.0x';
+    }
+
+    function saveVoiceSettings() {
+      settings.accent = document.getElementById('voiceAccentSelect').value;
+      saveSettings();
+    }
+
+    function toggleVoiceSpeed() {
+      settings.rate = settings.rate < 0.9 ? 1.0 : 0.7;
+      applyVoiceControls();
+      saveSettings();
+    }
+
+    function isListeningMode(mode) {
+      return mode === 'listen-spell' || mode === 'listen-en-gr' || mode === 'listen-gr-en';
+    }
+
+    function speakText(text, langOverride = null, rateOverride = null) {
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('Ο browser σου δεν υποστηρίζει σύνθεση ομιλίας.', 'warning');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = langOverride || settings.accent || 'en-GB';
+        utter.rate = rateOverride !== null ? rateOverride : (settings.rate || 1.0);
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.error('Speech error:', err);
+      }
+    }
+
+    function speakCurrentCard() {
+      const item = practiceQueue[practiceIndex];
+      if (item && item.en) speakText(item.en);
+    }
+
+    function speakCurrentPrompt(slow = false) {
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+      const mode = document.getElementById('practiceMode').value;
+      const rate = slow ? 0.65 : (settings.rate || 1.0);
+      if (mode === 'listen-gr-en' || mode === 'gr-en') {
+        speakText(item.gr, 'el-GR', rate);
+      } else {
+        speakText(item.en, settings.accent || 'en-GB', rate);
+      }
+    }
+
+    function handlePromptClick() {
+      const mode = document.getElementById('practiceMode').value;
+      if (mode === 'en-gr' || mode === 'listen-en-gr' || mode === 'listen-spell') {
+        speakCurrentCard();
+      } else if (mode === 'listen-gr-en') {
+        speakCurrentPrompt(false);
+      }
+    }
+
+    // =========================================================================
+    // 5. ANSWER NORMALIZATION (PHONETIC GREEK + STRICT ENGLISH)
+    // =========================================================================
+    function normalizeAnswer(str) {
+      return String(str ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[.,!?;:'"()\-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    /**
+     * Phonetic Greek normalization:
+     * Ignores accents, final sigma, homophone vowels (η/υ/ει/οι/υι -> ι, ω -> ο, αι -> ε),
+     * and doubled consonants (λλ->λ, μμ->μ, νν->ν, ππ->π, ρρ->ρ, σσ->σ, ττ->τ, κκ->κ).
+     * Example: "βούτυρο", "βούτηρο", "βούτιρο" -> "βουτιρο"
+     */
+    function normalizeGreekPhonetic(str) {
+      let s = normalizeAnswer(str);
+      s = s.replace(/ς/g, 'σ');
+      // Digraph vowels first
+      s = s.replace(/ει|οι|υι/g, 'ι');
+      s = s.replace(/αι/g, 'ε');
+      // Single homophone vowels
+      s = s.replace(/[ηυ]/g, 'ι');
+      s = s.replace(/ω/g, 'ο');
+      // Doubled consonants (excluding γγ which has a distinct /ng/ sound)
+      s = s.replace(/(β|δ|ζ|θ|κ|λ|μ|ν|ξ|π|ρ|σ|τ|φ|χ)\1+/g, '$1');
+      return s.trim();
+    }
+
+    /**
+     * Strict English normalization:
+     * Keeps exact spelling, ignores only case, surrounding/extra spaces, and trailing punctuation.
+     */
+    function normalizeEnglishStrict(str) {
+      return String(str ?? '')
+        .toLowerCase()
+        .replace(/[.,!?;:()]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function splitMeanings(str) {
+      return String(str ?? '')
+        .split(/[,;/|]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    // =========================================================================
+    // 6. DASHBOARD RENDERING
+    // =========================================================================
+    function renderDashboard() {
+      const total = vocabList.length;
+      const known = vocabList.filter(i => i.known).length;
+      const difficult = vocabList.filter(i => i.difficult).length;
+      const totalCorrect = vocabList.reduce((acc, i) => acc + (i.correct || 0), 0);
+      const totalWrong = vocabList.reduce((acc, i) => acc + (i.wrong || 0), 0);
+      const totalAttempts = totalCorrect + totalWrong;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statKnown').textContent = known;
+      document.getElementById('statKnownPct').textContent = total ? `${Math.round((known / total) * 100)}% του συνόλου` : '0% του συνόλου';
+      document.getElementById('statDifficult').textContent = difficult;
+      document.getElementById('statAccuracy').textContent = totalAttempts ? `${Math.round((totalCorrect / totalAttempts) * 100)}%` : '—';
+      document.getElementById('statAttempts').textContent = `${totalAttempts} απαντήσεις συνολικά`;
+
+      // Progress by CEFR Level
+      const levels = [
+        { key: 'A1', label: 'Επίπεδο A1 (Αρχάριοι)', color: 'bg-emerald-500' },
+        { key: 'A2', label: 'Επίπεδο A2 (Βασικό)', color: 'bg-sky-500' },
+        { key: 'B1', label: 'Επίπεδο B1 (Μέτριο)', color: 'bg-brand-500' },
+        { key: 'B2', label: 'Επίπεδο B2 (Ανώτερο)', color: 'bg-violet-500' },
+        { key: 'C1', label: 'Επίπεδο C1 (Προχωρημένο)', color: 'bg-rose-500' },
+        { key: 'C2', label: 'Επίπεδο C2 (Άριστη Γνώση)', color: 'bg-amber-500' }
+      ];
+      const levelContainer = document.getElementById('levelProgressContainer');
+      levelContainer.innerHTML = levels.map(lvl => {
+        const items = vocabList.filter(i => (i.level || 'A1').toUpperCase() === lvl.key);
+        const k = items.filter(i => i.known).length;
+        const pct = items.length ? Math.round((k / items.length) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-700 dark:text-slate-200">${lvl.label}</span>
+              <span class="text-slate-500 dark:text-slate-400">${k} / ${items.length} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="${lvl.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Progress by Category
+      const categories = [
+        { key: 'word', label: 'Λέξεις', color: 'bg-indigo-500' },
+        { key: 'sentence', label: 'Προτάσεις', color: 'bg-teal-500' },
+        { key: 'conjunction', label: 'Σύνδεσμοι', color: 'bg-amber-500' }
+      ];
+      const catContainer = document.getElementById('categoryProgressContainer');
+      catContainer.innerHTML = categories.map(cat => {
+        const items = vocabList.filter(i => (i.type || 'word') === cat.key);
+        const k = items.filter(i => i.known).length;
+        const pct = items.length ? Math.round((k / items.length) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-700 dark:text-slate-200">${cat.label}</span>
+              <span class="text-slate-500 dark:text-slate-400">${k} / ${items.length} γνωστές</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="${cat.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Session History
+      const historyEl = document.getElementById('historyList');
+      if (sessionHistory.length === 0) {
+        historyEl.innerHTML = `<p class="text-xs text-slate-400 py-2">Δεν υπάρχει ακόμα καταγεγραμμένο ιστορικό εξάσκησης.</p>`;
+      } else {
+        historyEl.innerHTML = sessionHistory.map(h => `
+          <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+            <div>
+              <span class="font-bold text-slate-700 dark:text-slate-200">${escapeHtml(h.modeLabel)}</span>
+              <span class="text-slate-400 ml-2">${escapeHtml(h.date)}</span>
+            </div>
+            <span class="font-bold text-emerald-600 dark:text-emerald-400">${h.correct}✓ / ${h.wrong}✗</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function recordPracticeResult(mode, isCorrect) {
+      const today = new Date().toLocaleDateString('el-GR');
+      const modeNames = {
+        'en-gr': 'Αγγλ → Ελλ',
+        'gr-en': 'Ελλ → Αγγλ',
+        'listen-spell': 'Ακουστική Ορθογραφία',
+        'listen-en-gr': 'Ακουστική Αγγλ → Ελλ',
+        'listen-gr-en': 'Ακουστική Ελλ → Αγγλ',
+        'flashcards': 'Flashcards'
+      };
+      const modeLabel = modeNames[mode] || mode;
+      const existing = sessionHistory.find(h => h.date === today && h.modeLabel === modeLabel);
+      if (existing) {
+        if (isCorrect) existing.correct++; else existing.wrong++;
+      } else {
+        sessionHistory.unshift({ date: today, modeLabel, correct: isCorrect ? 1 : 0, wrong: isCorrect ? 0 : 1 });
+      }
+      saveHistory();
+    }
+
+    function clearSessionHistory() {
+      openConfirmModal('Εκκαθάριση Ιστορικού', 'Θέλεις σίγουρα να διαγράψεις το ιστορικό εξάσκησης;', () => {
+        sessionHistory = [];
+        saveHistory();
+        renderDashboard();
+        showToast('Το ιστορικό εκκαθαρίστηκε.', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 7. PRACTICE ENGINE (QUIZ + FLASHCARDS + SPEECH RECOGNITION)
+    // =========================================================================
+    function buildItemBadges(item) {
+      const typeNames = { word: 'Λέξη', sentence: 'Πρόταση', conjunction: 'Σύνδεσμος' };
+      const badges = [];
+      if (item.level) {
+        badges.push(`<span class="px-2.5 py-0.5 rounded-lg bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xs font-bold">${escapeHtml(item.level)}</span>`);
+      }
+      if (item.type) {
+        badges.push(`<span class="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">${escapeHtml(typeNames[item.type] || item.type)}</span>`);
+      }
+      if (item.pos) {
+        badges.push(`<span class="px-2.5 py-0.5 rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-xs font-medium italic">${escapeHtml(item.pos)}</span>`);
+      }
+      return badges.join('');
+    }
+
+    function updateFlagButtonStyles(item) {
+      const btnKnown = document.getElementById('btnMarkKnown');
+      const btnDiff = document.getElementById('btnMarkDifficult');
+      if (!btnKnown || !btnDiff || !item) return;
+
+      btnKnown.className = item.known
+        ? 'px-3.5 py-2.5 rounded-xl border border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold transition-colors'
+        : 'px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors';
+
+      btnDiff.className = item.difficult
+        ? 'px-3.5 py-2.5 rounded-xl border border-rose-500 bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs sm:text-sm font-bold transition-colors'
+        : 'px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition-colors';
+    }
+
+    function toggleCurrentItemFlag(flag) {
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+      item[flag] = !item[flag];
+      if (flag === 'known' && item.known) item.difficult = false;
+      if (flag === 'difficult' && item.difficult) item.known = false;
+      saveVocab();
+      updateFlagButtonStyles(item);
+      updateGroupProgressUI();
+      showToast(flag === 'known' ? (item.known ? 'Σημειώθηκε ως Γνωστή.' : 'Αφαιρέθηκε από τις Γνωστές.') : (item.difficult ? 'Σημειώθηκε ως Δύσκολη.' : 'Αφαιρέθηκε από τις Δύσκολες.'), 'info');
+    }
+
+    function getCategoryBasePool() {
+      const typeF = document.getElementById('practiceType').value;
+      const levelF = document.getElementById('practiceLevel').value;
+      const posF = document.getElementById('practicePos').value;
+
+      return vocabList.filter(item => {
+        if (typeF !== 'all' && item.type !== typeF) return false;
+        if (levelF !== 'all' && (item.level || 'A1').toUpperCase() !== levelF) return false;
+        if (posF !== 'all') {
+          const itemPos = String(item.pos || '').toLowerCase().trim();
+          const posTokens = itemPos.split(/[,;/|]+/).map(s => s.trim());
+          if (!posTokens.includes(posF)) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateGroupSelector(preserveIndex = true) {
+      const groupSizeVal = document.getElementById('practiceGroupSize').value;
+      const wrap = document.getElementById('practiceGroupSelectWrap');
+      const sel = document.getElementById('practiceGroupIndex');
+      const banner = document.getElementById('groupProgressBanner');
+
+      if (groupSizeVal === 'all') {
+        wrap.classList.add('hidden');
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const groupSize = parseInt(groupSizeVal, 10);
+      const basePool = getCategoryBasePool();
+      const totalGroups = Math.max(1, Math.ceil(basePool.length / groupSize));
+      const prevIdx = preserveIndex ? parseInt(sel.value || '0', 10) : 0;
+
+      let opts = '';
+      for (let g = 0; g < totalGroups; g++) {
+        const start = g * groupSize;
+        const chunk = basePool.slice(start, start + groupSize);
+        const knownCount = chunk.filter(i => i.known).length;
+        const fromNum = basePool.length === 0 ? 0 : start + 1;
+        const toNum = start + chunk.length;
+        const doneMark = chunk.length > 0 && knownCount === chunk.length ? '✓ ' : '';
+        opts += `<option value="${g}">${doneMark}Ομάδα ${g + 1} (${fromNum}–${toNum}) — ${knownCount}/${chunk.length} γνωστές</option>`;
+      }
+
+      sel.innerHTML = opts;
+      sel.value = (!isNaN(prevIdx) && prevIdx >= 0 && prevIdx < totalGroups) ? String(prevIdx) : '0';
+      wrap.classList.remove('hidden');
+    }
+
+    function updateGroupProgressUI() {
+      const groupSizeVal = document.getElementById('practiceGroupSize').value;
+      const banner = document.getElementById('groupProgressBanner');
+      if (groupSizeVal === 'all') {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const groupSize = parseInt(groupSizeVal, 10);
+      const basePool = getCategoryBasePool();
+      if (basePool.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const totalGroups = Math.ceil(basePool.length / groupSize);
+      const sel = document.getElementById('practiceGroupIndex');
+      const gIdx = Math.min(Math.max(parseInt(sel.value || '0', 10) || 0, 0), totalGroups - 1);
+      const start = gIdx * groupSize;
+      const chunk = basePool.slice(start, start + groupSize);
+      const knownCount = chunk.filter(i => i.known).length;
+      const pct = chunk.length ? Math.round((knownCount / chunk.length) * 100) : 0;
+
+      document.getElementById('groupBannerTitle').textContent = `Ομάδα ${gIdx + 1} από ${totalGroups} (λέξεις ${start + 1}–${start + chunk.length})`;
+      document.getElementById('groupBannerStats').textContent = `Γνωστές: ${knownCount} / ${chunk.length} (${pct}%)`;
+      document.getElementById('groupBannerBar').style.width = `${pct}%`;
+
+      const nextBtn = document.getElementById('btnNextGroupBanner');
+      if (gIdx + 1 < totalGroups) {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = `Ομάδα ${gIdx + 2} →`;
+      } else {
+        nextBtn.classList.add('hidden');
+      }
+
+      // Also refresh the selected option label inside the dropdown
+      if (sel.options[gIdx]) {
+        const doneMark = chunk.length > 0 && knownCount === chunk.length ? '✓ ' : '';
+        sel.options[gIdx].textContent = `${doneMark}Ομάδα ${gIdx + 1} (${start + 1}–${start + chunk.length}) — ${knownCount}/${chunk.length} γνωστές`;
+      }
+
+      banner.classList.remove('hidden');
+    }
+
+    function onCategoryFilterChange() {
+      populateGroupSelector(false);
+      initPracticeSession();
+    }
+
+    function onGroupSizeChange() {
+      populateGroupSelector(false);
+      initPracticeSession();
+    }
+
+    function goToNextGroup() {
+      const sel = document.getElementById('practiceGroupIndex');
+      const cur = parseInt(sel.value || '0', 10) || 0;
+      if (cur + 1 < sel.options.length) {
+        sel.value = String(cur + 1);
+        initPracticeSession();
+      }
+    }
+
+    function getCurrentPracticeFilters() {
+      return {
+        mode: document.getElementById('practiceMode').value,
+        type: document.getElementById('practiceType').value,
+        level: document.getElementById('practiceLevel').value,
+        status: document.getElementById('practiceStatus').value,
+        pos: document.getElementById('practicePos').value,
+        limit: document.getElementById('practiceLimit').value,
+        groupSize: document.getElementById('practiceGroupSize').value,
+        groupIndex: document.getElementById('practiceGroupIndex').value || '0'
+      };
+    }
+
+    function savePracticeSession() {
+      try {
+        const payload = {
+          filters: getCurrentPracticeFilters(),
+          queueIds: practiceQueue.map(i => i.id),
+          index: practiceIndex,
+          correct: sessionCorrect,
+          wrong: sessionWrong
+        };
+        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(payload));
+      } catch (err) {
+        console.error('Session save error:', err);
+      }
+    }
+
+    function clearSavedPracticeSession() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_SESSION);
+      } catch (err) {}
+    }
+
+    function restorePracticeSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSION);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.filters || !Array.isArray(saved.queueIds)) return false;
+
+        // Restore filter dropdowns
+        const f = saved.filters;
+        if (f.mode) document.getElementById('practiceMode').value = f.mode;
+        if (f.type) document.getElementById('practiceType').value = f.type;
+        if (f.level) document.getElementById('practiceLevel').value = f.level;
+        if (f.status) document.getElementById('practiceStatus').value = f.status;
+        if (f.pos) document.getElementById('practicePos').value = f.pos;
+        if (f.limit) document.getElementById('practiceLimit').value = f.limit;
+        if (f.groupSize) document.getElementById('practiceGroupSize').value = f.groupSize;
+
+        populateGroupSelector(false);
+        if (f.groupSize && f.groupSize !== 'all' && f.groupIndex !== undefined) {
+          const sel = document.getElementById('practiceGroupIndex');
+          if ([...sel.options].some(o => o.value === String(f.groupIndex))) {
+            sel.value = String(f.groupIndex);
+          }
+        }
+        updateGroupProgressUI();
+
+        // Rebuild queue from current vocabList by ID
+        const vocabMap = new Map(vocabList.map(i => [i.id, i]));
+        const restoredQueue = saved.queueIds.map(id => vocabMap.get(id)).filter(Boolean);
+        if (restoredQueue.length === 0) return false;
+
+        const restoredIdx = Number(saved.index) || 0;
+        if (restoredIdx >= restoredQueue.length) return false;
+
+        practiceQueue = restoredQueue;
+        practiceIndex = restoredIdx;
+        sessionCorrect = Number(saved.correct) || 0;
+        sessionWrong = Number(saved.wrong) || 0;
+
+        document.getElementById('practiceEmptyState').classList.add('hidden');
+        document.getElementById('practiceArena').classList.remove('hidden');
+        renderCurrentPracticeCard();
+        return true;
+      } catch (err) {
+        console.error('Restore session error:', err);
+        return false;
+      }
+    }
+
+    function restartPracticeSession() {
+      clearSavedPracticeSession();
+      initPracticeSession();
+      showToast('Ξεκίνησε νέος γύρος εξάσκησης.', 'info');
+    }
+
+    function initPracticeSession() {
+      stopVoiceInput();
+      const statusF = document.getElementById('practiceStatus').value;
+      const limitF = document.getElementById('practiceLimit').value;
+      const groupSizeVal = document.getElementById('practiceGroupSize').value;
+
+      let basePool = getCategoryBasePool();
+      let activeGroupIdx = 0;
+      let totalGroups = 1;
+
+      if (groupSizeVal !== 'all') {
+        populateGroupSelector(true);
+        const groupSize = parseInt(groupSizeVal, 10);
+        totalGroups = Math.max(1, Math.ceil(basePool.length / groupSize));
+        activeGroupIdx = parseInt(document.getElementById('practiceGroupIndex').value || '0', 10) || 0;
+        const start = activeGroupIdx * groupSize;
+        basePool = basePool.slice(start, start + groupSize);
+      }
+
+      updateGroupProgressUI();
+
+      let pool = basePool.filter(item => {
+        if (statusF === 'known' && !item.known) return false;
+        if (statusF === 'difficult' && !item.difficult) return false;
+        if (statusF === 'learning' && item.known) return false;
+        return true;
+      });
+
+      if (statusF === 'smart') {
+        // Smart Spaced Repetition sorting: difficult & higher wrong count first, with slight randomness
+        pool = pool.slice().sort((a, b) => {
+          const scoreA = (a.difficult ? 10 : 0) + ((a.wrong || 0) * 3) - (a.known ? 5 : 0) - (a.correct || 0) + Math.random() * 2;
+          const scoreB = (b.difficult ? 10 : 0) + ((b.wrong || 0) * 3) - (b.known ? 5 : 0) - (b.correct || 0) + Math.random() * 2;
+          return scoreB - scoreA;
+        });
+      } else {
+        // Fisher-Yates shuffle
+        pool = pool.slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+      }
+
+      if (limitF !== 'all') {
+        const maxCount = parseInt(limitF, 10);
+        if (!isNaN(maxCount) && maxCount > 0) {
+          pool = pool.slice(0, maxCount);
+        }
+      }
+
+      practiceQueue = pool;
+      practiceIndex = 0;
+      sessionCorrect = 0;
+      sessionWrong = 0;
+
+      const emptyState = document.getElementById('practiceEmptyState');
+      const arena = document.getElementById('practiceArena');
+
+      if (practiceQueue.length === 0) {
+        const titleEl = document.getElementById('practiceEmptyTitle');
+        const subEl = document.getElementById('practiceEmptySub');
+        const actEl = document.getElementById('practiceEmptyActions');
+        if (groupSizeVal !== 'all' && basePool.length > 0 && statusF === 'learning') {
+          titleEl.textContent = `🎉 Μπράβο! Έμαθες όλες τις λέξεις της Ομάδας ${activeGroupIdx + 1}!`;
+          subEl.textContent = activeGroupIdx + 1 < totalGroups
+            ? 'Όλες οι λέξεις αυτής της ομάδας είναι σημειωμένες ως «Γνωστές». Πάτησε παρακάτω για να περάσεις στην επόμενη ομάδα.'
+            : 'Ολοκλήρωσες όλες τις ομάδες αυτής της κατηγορίας!';
+          actEl.classList.toggle('hidden', activeGroupIdx + 1 >= totalGroups);
+        } else {
+          titleEl.textContent = 'Δεν βρέθηκαν εγγραφές με αυτά τα φίλτρα';
+          subEl.textContent = 'Δοκίμασε να αλλάξεις επίπεδο ή φίλτρο προόδου, ή πρόσθεσε νέες λέξεις.';
+          actEl.classList.add('hidden');
+        }
+        emptyState.classList.remove('hidden');
+        arena.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      arena.classList.remove('hidden');
+      savePracticeSession();
+      renderCurrentPracticeCard();
+    }
+
+    function renderCurrentPracticeCard() {
+      stopVoiceInput();
+      const mode = document.getElementById('practiceMode').value;
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+
+      // Update counters & progress
+      document.getElementById('practiceCounter').textContent = `Κάρτα ${practiceIndex + 1} / ${practiceQueue.length}`;
+      document.getElementById('practiceScoreBadge').textContent = `Σωστά: ${sessionCorrect} | Λάθη: ${sessionWrong}`;
+      const pct = Math.round(((practiceIndex) / practiceQueue.length) * 100);
+      document.getElementById('practiceProgressBar').style.width = `${pct}%`;
+
+      const quizContainer = document.getElementById('quizCardContainer');
+      const fcContainer = document.getElementById('flashcardContainer');
+
+      if (mode === 'flashcards') {
+        quizContainer.classList.add('hidden');
+        fcContainer.classList.remove('hidden');
+        isFlashcardFlipped = false;
+        document.getElementById('flashcardInner').classList.remove('rotate-y-180');
+        document.getElementById('fcBadgesFront').innerHTML = buildItemBadges(item);
+        document.getElementById('fcFrontText').textContent = item.en;
+        document.getElementById('fcBackText').textContent = item.gr;
+        resetAiSentenceBoxes();
+        return;
+      }
+
+      // Quiz Mode (en-gr or gr-en)
+      fcContainer.classList.add('hidden');
+      quizContainer.classList.remove('hidden');
+      quizAnswered = false;
+      lastWrongUserAnswer = '';
+
+      document.getElementById('quizBadges').innerHTML = buildItemBadges(item);
+      updateFlagButtonStyles(item);
+
+      const promptLabel = document.getElementById('quizPromptLabel');
+      const promptText = document.getElementById('quizPromptText');
+      const promptSub = document.getElementById('quizPromptSub');
+      const speakBtn = document.getElementById('quizSpeakBtn');
+      const listeningBox = document.getElementById('listeningControlsBox');
+      const listeningNotice = document.getElementById('listeningHiddenNotice');
+      const bigVoiceWrap = document.getElementById('bigVoiceAnswerWrap');
+      const bigMicLabel = document.getElementById('bigMicBtnLabel');
+      const input = document.getElementById('quizAnswerInput');
+
+      if (mode === 'en-gr') {
+        promptLabel.textContent = 'Μετάφρασε στα Ελληνικά (αρκεί 1 ερμηνεία • φωνητική ανοχή)';
+        promptText.textContent = item.en;
+        promptText.classList.remove('hidden');
+        promptSub.classList.remove('hidden');
+        speakBtn.classList.remove('hidden');
+        listeningBox.classList.add('hidden');
+        bigVoiceWrap.classList.add('hidden');
+        input.placeholder = 'Γράψε ή πες στα Ελληνικά...';
+      } else if (mode === 'gr-en') {
+        promptLabel.textContent = 'Μετάφρασε στα Αγγλικά (αυστηρή ορθογραφία)';
+        promptText.textContent = item.gr;
+        promptText.classList.remove('hidden');
+        promptSub.classList.add('hidden');
+        speakBtn.classList.add('hidden'); // Hide audio until answered or hinted so it doesn't spoil
+        listeningBox.classList.add('hidden');
+        bigVoiceWrap.classList.add('hidden');
+        input.placeholder = 'Γράψε ή πες στα Αγγλικά...';
+      } else if (mode === 'listen-spell') {
+        promptLabel.textContent = '🎧 Ακουστική Ορθογραφία — Άκουσε και γράψε στα Αγγλικά';
+        promptText.textContent = item.en;
+        promptText.classList.add('hidden');
+        promptSub.classList.add('hidden');
+        speakBtn.classList.add('hidden');
+        listeningBox.classList.remove('hidden');
+        listeningNotice.classList.remove('hidden');
+        bigVoiceWrap.classList.add('hidden');
+        input.placeholder = 'Γράψε τη λέξη που άκουσες στα Αγγλικά...';
+      } else if (mode === 'listen-en-gr') {
+        promptLabel.textContent = '🎧 Ακουστική (Αγγλικά → Ελληνικά) — Άκουσε και απάντησε στα Ελληνικά';
+        promptText.textContent = item.en;
+        promptText.classList.add('hidden');
+        promptSub.classList.add('hidden');
+        speakBtn.classList.add('hidden');
+        listeningBox.classList.remove('hidden');
+        listeningNotice.classList.remove('hidden');
+        bigVoiceWrap.classList.remove('hidden');
+        bigMicLabel.textContent = '🎤 Απάντησε Φωνητικά στα Ελληνικά';
+        input.placeholder = 'Πες ή γράψε τη μετάφραση στα Ελληνικά...';
+      } else if (mode === 'listen-gr-en') {
+        promptLabel.textContent = '🎧 Ακουστική (Ελληνικά → Αγγλικά) — Άκουσε και απάντησε στα Αγγλικά';
+        promptText.textContent = item.gr;
+        promptText.classList.add('hidden');
+        promptSub.classList.add('hidden');
+        speakBtn.classList.add('hidden');
+        listeningBox.classList.remove('hidden');
+        listeningNotice.classList.remove('hidden');
+        bigVoiceWrap.classList.remove('hidden');
+        bigMicLabel.textContent = '🎤 Απάντησε Φωνητικά στα Αγγλικά';
+        input.placeholder = 'Πες ή γράψε τη μετάφραση στα Αγγλικά...';
+      }
+
+      input.value = '';
+      input.disabled = false;
+      input.focus();
+
+      if (isListeningMode(mode)) {
+        setTimeout(() => {
+          if (!quizAnswered && practiceQueue[practiceIndex] === item) {
+            speakCurrentPrompt(false);
+          }
+        }, 160);
+      }
+
+      document.getElementById('quizHintBox').classList.add('hidden');
+      document.getElementById('quizFeedbackBox').classList.add('hidden');
+      resetAiSentenceBoxes();
+      document.getElementById('btnCheckAnswer').classList.remove('hidden');
+      document.getElementById('btnNextCard').classList.add('hidden');
+      document.getElementById('btnHint').disabled = false;
+      document.getElementById('btnHint').classList.remove('opacity-50');
+    }
+
+    function showOneStepHint() {
+      if (quizAnswered) return;
+      stopVoiceInput();
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+      const mode = document.getElementById('practiceMode').value;
+      const answerText = (mode === 'en-gr' || mode === 'listen-en-gr')
+        ? item.gr
+        : (mode === 'listen-spell' ? `${item.en} (${item.gr})` : item.en);
+
+      quizAnswered = true;
+      sessionWrong++;
+      item.wrong = (item.wrong || 0) + 1;
+      saveVocab();
+      recordPracticeResult(mode, false);
+      savePracticeSession();
+
+      const input = document.getElementById('quizAnswerInput');
+      input.disabled = true;
+      document.getElementById('btnHint').disabled = true;
+      document.getElementById('btnHint').classList.add('opacity-50');
+      document.getElementById('quizHintText').textContent = answerText + ' (καταγράφηκε για επανάληψη)';
+      document.getElementById('quizHintBox').classList.remove('hidden');
+      document.getElementById('quizSpeakBtn').classList.remove('hidden');
+      if (isListeningMode(mode)) {
+        document.getElementById('quizPromptText').classList.remove('hidden');
+        document.getElementById('listeningHiddenNotice').classList.add('hidden');
+      }
+      revealAiSentenceGreek();
+
+      document.getElementById('practiceScoreBadge').textContent = `Σωστά: ${sessionCorrect} | Λάθη: ${sessionWrong}`;
+      document.getElementById('btnCheckAnswer').classList.add('hidden');
+      const nextBtn = document.getElementById('btnNextCard');
+      nextBtn.classList.remove('hidden');
+      setTimeout(() => nextBtn.focus(), 60);
+    }
+
+    function handleQuizEnter() {
+      if (quizAnswered) {
+        nextPracticeCard();
+      } else {
+        checkQuizAnswer();
+      }
+    }
+
+    function checkQuizAnswer() {
+      if (quizAnswered) return;
+      stopVoiceInput();
+
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+
+      const mode = document.getElementById('practiceMode').value;
+      const input = document.getElementById('quizAnswerInput');
+      const userRaw = input.value.trim();
+
+      if (!userRaw) {
+        showToast('Γράψε ή πες μια απάντηση πρώτα.', 'warning');
+        return;
+      }
+
+      let isCorrect = false;
+      const isGreekAnswer = (mode === 'en-gr' || mode === 'listen-en-gr');
+      const expectedFull = isGreekAnswer ? item.gr : item.en;
+      const expectedVariants = splitMeanings(expectedFull);
+
+      if (isGreekAnswer) {
+        // Phonetic Greek comparison (ignores spelling variations like βούτυρο/βούτηρο/βούτιρο)
+        const userPhonetic = normalizeGreekPhonetic(userRaw);
+        isCorrect = expectedVariants.some(variant => normalizeGreekPhonetic(variant) === userPhonetic)
+          || normalizeGreekPhonetic(expectedFull) === userPhonetic;
+      } else {
+        // Strict English spelling comparison
+        const userStrict = normalizeEnglishStrict(userRaw);
+        isCorrect = expectedVariants.some(variant => normalizeEnglishStrict(variant) === userStrict)
+          || normalizeEnglishStrict(expectedFull) === userStrict;
+      }
+
+      quizAnswered = true;
+      input.disabled = true;
+      document.getElementById('quizSpeakBtn').classList.remove('hidden');
+      if (isListeningMode(mode)) {
+        document.getElementById('quizPromptText').classList.remove('hidden');
+        document.getElementById('listeningHiddenNotice').classList.add('hidden');
+      }
+      revealAiSentenceGreek();
+
+      const feedbackBox = document.getElementById('quizFeedbackBox');
+      feedbackBox.classList.remove('hidden');
+
+      const spellMeaningLine = mode === 'listen-spell'
+        ? `<p class="mt-1 text-xs opacity-90">Ελληνικά: <span class="font-bold">${escapeHtml(item.gr)}</span></p>`
+        : '';
+
+      if (isCorrect) {
+        sessionCorrect++;
+        item.correct = (item.correct || 0) + 1;
+        feedbackBox.className = 'rounded-2xl px-4 py-3.5 text-sm border bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
+        const extraNote = expectedVariants.length > 1
+          ? `<p class="mt-1 text-xs opacity-90">Όλες οι ερμηνείες: <span class="font-bold">${escapeHtml(expectedFull)}</span></p>`
+          : `<p class="mt-1 text-xs opacity-90">Σωστή γραφή: <span class="font-bold">${escapeHtml(expectedFull)}</span></p>`;
+        feedbackBox.innerHTML = `<p class="font-bold">✓ Σωστά! Μπράβο!</p>${extraNote}${spellMeaningLine}`;
+      } else {
+        sessionWrong++;
+        item.wrong = (item.wrong || 0) + 1;
+        lastWrongUserAnswer = userRaw;
+        feedbackBox.className = 'rounded-2xl px-4 py-3.5 text-sm border bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200';
+        const acceptBtnHtml = mode !== 'listen-spell'
+          ? `<button type="button" onclick="acceptAlternativeAnswer()" class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-200 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 text-xs font-bold transition-colors">
+              + Αποδοχή &amp; Προσθήκη «${escapeHtml(userRaw)}» ως σωστή
+            </button>`
+          : '';
+        feedbackBox.innerHTML = `
+          <p class="font-bold">✗ Λάθος απάντηση</p>
+          <p class="mt-1 text-xs">Απάντησες: <span class="line-through opacity-80">${escapeHtml(userRaw)}</span></p>
+          <p class="mt-0.5 text-xs">Σωστή απάντηση: <span class="font-extrabold text-sm">${escapeHtml(expectedFull)}</span></p>
+          ${spellMeaningLine}
+          ${acceptBtnHtml}
+        `;
+      }
+
+      saveVocab();
+      recordPracticeResult(mode, isCorrect);
+      savePracticeSession();
+      document.getElementById('practiceScoreBadge').textContent = `Σωστά: ${sessionCorrect} | Λάθη: ${sessionWrong}`;
+      document.getElementById('btnCheckAnswer').classList.add('hidden');
+      document.getElementById('btnNextCard').classList.remove('hidden');
+      setTimeout(() => {
+        const nextBtn = document.getElementById('btnNextCard');
+        if (nextBtn && !nextBtn.classList.contains('hidden')) nextBtn.focus();
+      }, 60);
+    }
+
+    function acceptAlternativeAnswer() {
+      const item = practiceQueue[practiceIndex];
+      const newAnswer = (lastWrongUserAnswer || '').trim();
+      if (!item || !newAnswer) return;
+
+      const mode = document.getElementById('practiceMode').value;
+      const isGreekAnswer = (mode === 'en-gr' || mode === 'listen-en-gr');
+      const field = isGreekAnswer ? 'gr' : 'en';
+      const existingVariants = splitMeanings(item[field]);
+      const alreadyExists = existingVariants.some(v =>
+        isGreekAnswer
+          ? normalizeGreekPhonetic(v) === normalizeGreekPhonetic(newAnswer)
+          : normalizeEnglishStrict(v) === normalizeEnglishStrict(newAnswer)
+      );
+
+      if (!alreadyExists) {
+        item[field] = item[field] ? `${item[field]}, ${newAnswer}` : newAnswer;
+      }
+
+      sessionWrong = Math.max(0, sessionWrong - 1);
+      sessionCorrect++;
+      item.wrong = Math.max(0, (item.wrong || 1) - 1);
+      item.correct = (item.correct || 0) + 1;
+      lastWrongUserAnswer = '';
+
+      saveVocab();
+      savePracticeSession();
+
+      document.getElementById('practiceScoreBadge').textContent = `Σωστά: ${sessionCorrect} | Λάθη: ${sessionWrong}`;
+      const feedbackBox = document.getElementById('quizFeedbackBox');
+      feedbackBox.className = 'rounded-2xl px-4 py-3.5 text-sm border bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
+      feedbackBox.innerHTML = `
+        <p class="font-bold">✓ Προστέθηκε το «${escapeHtml(newAnswer)}» στις σωστές απαντήσεις!</p>
+        <p class="mt-1 text-xs opacity-90">Αποδεκτές απαντήσεις πλέον: <span class="font-bold">${escapeHtml(item[field])}</span></p>
+      `;
+      showToast(`Το «${newAnswer}» αποθηκεύτηκε ως σωστή απάντηση.`, 'success');
+    }
+
+    function nextPracticeCard() {
+      if (practiceIndex + 1 >= practiceQueue.length) {
+        showToast(`Ολοκλήρωσες τον γύρο! (${sessionCorrect} σωστά, ${sessionWrong} λάθη)`, 'success');
+        clearSavedPracticeSession();
+        initPracticeSession();
+        return;
+      }
+      practiceIndex++;
+      savePracticeSession();
+      renderCurrentPracticeCard();
+    }
+
+    function flipFlashcard() {
+      isFlashcardFlipped = !isFlashcardFlipped;
+      document.getElementById('flashcardInner').classList.toggle('rotate-y-180', isFlashcardFlipped);
+    }
+
+    function rateFlashcard(knewIt) {
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+      if (knewIt) {
+        sessionCorrect++;
+        item.correct = (item.correct || 0) + 1;
+      } else {
+        sessionWrong++;
+        item.wrong = (item.wrong || 0) + 1;
+        item.difficult = true;
+        item.known = false;
+      }
+      saveVocab();
+      recordPracticeResult('flashcards', knewIt);
+      nextPracticeCard();
+    }
+
+    // --- Web Speech API (Voice Recognition / Microphone) ---
+    function toggleVoiceInput() {
+      if (isListening) {
+        stopVoiceInput();
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Η αναγνώριση ομιλίας δεν υποστηρίζεται από αυτόν τον browser (δοκίμασε Chrome ή Edge).', 'warning');
+        return;
+      }
+
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        const mode = document.getElementById('practiceMode').value;
+        const isGreekAnswer = (mode === 'en-gr' || mode === 'listen-en-gr');
+        recognition = new SpeechRecognition();
+        recognition.lang = isGreekAnswer ? 'el-GR' : (settings.accent || 'en-US');
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          const btn = document.getElementById('micBtn');
+          btn.classList.add('bg-rose-600', 'text-white', 'mic-recording');
+          btn.classList.remove('bg-slate-200/80', 'dark:bg-slate-700');
+          const bigBtn = document.getElementById('bigMicBtn');
+          if (bigBtn) {
+            bigBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'mic-recording');
+            bigBtn.classList.remove('bg-brand-50/70', 'dark:bg-brand-900/20', 'text-brand-700', 'dark:text-brand-300', 'border-brand-200', 'dark:border-brand-800');
+          }
+          const bigLbl = document.getElementById('bigMicBtnLabel');
+          if (bigLbl) bigLbl.textContent = '🔴 Ακούω... Μίλα τώρα (πάτησε για διακοπή)';
+          document.getElementById('micStatusText').classList.remove('hidden');
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          const input = document.getElementById('quizAnswerInput');
+          input.value = transcript;
+          stopVoiceInput();
+          if (!quizAnswered) {
+            checkQuizAnswer();
+          }
+        };
+
+        recognition.onerror = (event) => {
+          stopVoiceInput();
+          if (event.error === 'not-allowed') {
+            showToast('Δεν δόθηκε άδεια πρόσβασης στο μικρόφωνο.', 'error');
+          } else if (event.error !== 'aborted') {
+            showToast('Δεν ακούστηκε καθαρά. Δοκίμασε ξανά.', 'warning');
+          }
+        };
+
+        recognition.onend = () => {
+          stopVoiceInput();
+        };
+
+        recognition.start();
+      } catch (err) {
+        console.error('Speech recognition error:', err);
+        stopVoiceInput();
+      }
+    }
+
+    function stopVoiceInput() {
+      isListening = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+      const btn = document.getElementById('micBtn');
+      if (btn) {
+        btn.classList.remove('bg-rose-600', 'text-white', 'mic-recording');
+        btn.classList.add('bg-slate-200/80', 'dark:bg-slate-700');
+      }
+      const bigBtn = document.getElementById('bigMicBtn');
+      if (bigBtn) {
+        bigBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'mic-recording');
+        bigBtn.classList.add('bg-brand-50/70', 'dark:bg-brand-900/20', 'text-brand-700', 'dark:text-brand-300', 'border-brand-200', 'dark:border-brand-800');
+      }
+      const bigLbl = document.getElementById('bigMicBtnLabel');
+      if (bigLbl) {
+        const curMode = document.getElementById('practiceMode')?.value;
+        bigLbl.textContent = curMode === 'listen-gr-en'
+          ? '🎤 Απάντησε Φωνητικά στα Αγγλικά'
+          : '🎤 Απάντησε Φωνητικά στα Ελληνικά';
+      }
+      const statusEl = document.getElementById('micStatusText');
+      if (statusEl) statusEl.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. VOCABULARY MANAGER (TABLE, PAGINATION, ADD, EDIT, DELETE)
+    // =========================================================================
+    function loadMoreVocabRows() {
+      vocabDisplayLimit += 150;
+      renderVocabTable(false);
+    }
+
+    function renderVocabTable(resetLimit = true) {
+      if (resetLimit) vocabDisplayLimit = 100;
+      const query = normalizeAnswer(document.getElementById('vocabSearch').value);
+      const typeF = document.getElementById('vocabFilterType').value;
+      const levelF = document.getElementById('vocabFilterLevel').value;
+      const statusF = document.getElementById('vocabFilterStatus').value;
+
+      const filtered = vocabList.filter(item => {
+        if (typeF !== 'all' && item.type !== typeF) return false;
+        if (levelF !== 'all' && (item.level || '').toUpperCase() !== levelF) return false;
+        if (statusF === 'known' && !item.known) return false;
+        if (statusF === 'difficult' && !item.difficult) return false;
+        if (statusF === 'learning' && item.known) return false;
+        if (query) {
+          const matchEn = normalizeAnswer(item.en).includes(query);
+          const matchGr = normalizeAnswer(item.gr).includes(query);
+          if (!matchEn && !matchGr) return false;
+        }
+        return true;
+      });
+
+      const visibleRows = filtered.slice(0, vocabDisplayLimit);
+      document.getElementById('vocabCountLabel').textContent = `Εμφάνιση ${visibleRows.length} από ${filtered.length} εγγραφές (Σύνολο βάσης: ${vocabList.length})`;
+
+      const loadMoreWrap = document.getElementById('vocabLoadMoreWrap');
+      if (loadMoreWrap) {
+        loadMoreWrap.classList.toggle('hidden', filtered.length <= vocabDisplayLimit);
+      }
+
+      const tbody = document.getElementById('vocabTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Δεν βρέθηκαν εγγραφές με αυτά τα κριτήρια.</td></tr>`;
+        return;
+      }
+
+      const typeNames = { word: 'Λέξη', sentence: 'Πρόταση', conjunction: 'Σύνδεσμος' };
+
+      tbody.innerHTML = visibleRows.map(item => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+          <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+            <div class="flex items-center gap-2">
+              <button onclick="speakText('${escapeHtml(item.en).replace(/'/g, "\\'")}')" title="Ακρόαση" class="text-brand-600 dark:text-brand-400 hover:scale-110 transition-transform">🔊</button>
+              <span>${escapeHtml(item.en)}</span>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-slate-600 dark:text-slate-300">${escapeHtml(item.gr)}</td>
+          <td class="py-3 px-4 text-xs italic text-slate-500 dark:text-slate-400">${escapeHtml(item.pos || '—')}</td>
+          <td class="py-3 px-4">
+            <span class="inline-block px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-xs font-bold mr-1">${escapeHtml(item.level || 'A1')}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(typeNames[item.type] || 'Λέξη')}</span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleTableFlag('${item.id}', 'known')" class="px-2 py-1 rounded-lg text-xs font-semibold transition-colors ${item.known ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600'}">
+                ✓ Γνωστή
+              </button>
+              <button onclick="toggleTableFlag('${item.id}', 'difficult')" class="px-2 py-1 rounded-lg text-xs font-semibold transition-colors ${item.difficult ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600'}">
+                ★ Δύσκολη
+              </button>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="openItemModal('${item.id}')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline mr-3">Επεξεργασία</button>
+            <button onclick="confirmDeleteItem('${item.id}')" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Διαγραφή</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleTableFlag(id, flag) {
+      const item = vocabList.find(i => i.id === id);
+      if (!item) return;
+      item[flag] = !item[flag];
+      if (flag === 'known' && item.known) item.difficult = false;
+      if (flag === 'difficult' && item.difficult) item.known = false;
+      saveVocab();
+      renderVocabTable(false);
+    }
+
+    function openItemModal(editId = null) {
+      const modal = document.getElementById('itemModal');
+      const form = document.getElementById('itemForm');
+      form.reset();
+
+      if (editId) {
+        const item = vocabList.find(i => i.id === editId);
+        if (!item) return;
+        document.getElementById('modalTitle').textContent = 'Επεξεργασία Εγγραφής';
+        document.getElementById('editItemId').value = item.id;
+        document.getElementById('inputEn').value = item.en;
+        document.getElementById('inputGr').value = item.gr;
+        document.getElementById('inputPos').value = item.pos || '';
+        document.getElementById('inputLevel').value = item.level || 'A1';
+        document.getElementById('inputType').value = item.type || 'word';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Προσθήκη Νέας Εγγραφής';
+        document.getElementById('editItemId').value = '';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('inputEn').focus();
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('itemModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveItemForm(event) {
+      event.preventDefault();
+      const editId = document.getElementById('editItemId').value;
+      const en = document.getElementById('inputEn').value.trim();
+      const gr = document.getElementById('inputGr').value.trim();
+      const pos = document.getElementById('inputPos').value.trim();
+      const level = document.getElementById('inputLevel').value;
+      const type = document.getElementById('inputType').value;
+
+      if (!en || !gr) return;
+
+      if (editId) {
+        const item = vocabList.find(i => i.id === editId);
+        if (item) {
+          item.en = en;
+          item.gr = gr;
+          item.pos = pos;
+          item.level = level;
+          item.type = type;
+        }
+        showToast('Η εγγραφή ενημερώθηκε.', 'success');
+      } else {
+        vocabList.unshift({
+          id: generateId(),
+          en, gr, pos, level, type,
+          known: false, difficult: false, correct: 0, wrong: 0
+        });
+        showToast('Προστέθηκε νέα εγγραφή.', 'success');
+      }
+
+      saveVocab();
+      closeItemModal();
+      renderVocabTable();
+      renderDashboard();
+    }
+
+    function confirmDeleteItem(id) {
+      const item = vocabList.find(i => i.id === id);
+      if (!item) return;
+      openConfirmModal('Διαγραφή Εγγραφής', `Θέλεις να διαγράψεις τη λέξη "${item.en}";`, () => {
+        vocabList = vocabList.filter(i => i.id !== id);
+        saveVocab();
+        renderVocabTable(false);
+        renderDashboard();
+        showToast('Η εγγραφή διαγράφηκε.', 'info');
+      });
+    }
+
+    // --- Export Functions ---
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportVocabularyJSON() {
+      downloadBlob(JSON.stringify(vocabList, null, 2), 'BaseEnglishPro_Backup.json', 'application/json');
+      showToast('Το αρχείο backup JSON κατέβηκε.', 'success');
+    }
+
+    function exportVocabularyCSV() {
+      const headers = ['English', 'Greek', 'POS', 'Level', 'Type', 'Known', 'Difficult'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')].concat(
+        vocabList.map(i => [i.en, i.gr, i.pos || '', i.level || 'A1', i.type || 'word', i.known ? 1 : 0, i.difficult ? 1 : 0].map(esc).join(','))
+      );
+      // UTF-8 BOM so Greek characters open properly in Excel
+      downloadBlob('\uFEFF' + lines.join('\r\n'), 'BaseEnglishPro_Vocab.csv', 'text/csv;charset=utf-8;');
+      showToast('Το αρχείο CSV κατέβηκε.', 'success');
+    }
+
+    // =========================================================================
+    // 9. IMPORT ENGINE (EXCEL .xlsx/.xls, CSV, TSV, JSON, COPY-PASTE)
+    // =========================================================================
+    function setupDropzone() {
+      const dz = document.getElementById('csvDropzone');
+      const input = document.getElementById('csvFileInput');
+      dz.addEventListener('click', () => input.click());
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('border-brand-500', 'bg-brand-50/40', 'dark:bg-brand-900/20');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-brand-500', 'bg-brand-50/40', 'dark:bg-brand-900/20');
+      });
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-brand-500', 'bg-brand-50/40', 'dark:bg-brand-900/20');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          processUploadedFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) processUploadedFile(file);
+      event.target.value = '';
+    }
+
+    function processUploadedFile(file) {
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+        if (typeof XLSX === 'undefined') {
+          showToast('Η βιβλιοθήκη ανάγνωσης Excel δεν φορτώθηκε. Έλεγξε τη σύνδεση στο ίντερνετ.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const sheet = workbook.Sheets[firstSheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
+              .map(r => r.map(cell => String(cell ?? '').trim()))
+              .filter(r => r.some(cell => cell.length > 0));
+            prepareRowsPreview(rows);
+          } catch (err) {
+            console.error('Excel parse error:', err);
+            showToast('Σφάλμα κατά την ανάγνωση του αρχείου Excel.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const content = ev.target.result;
+        if (lowerName.endsWith('.json')) {
+          importFromJSON(content);
+        } else {
+          prepareDelimitedPreview(content);
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function importFromJSON(content) {
+      try {
+        const parsed = JSON.parse(content);
+        if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
+        const makeKey = (enVal, posVal) => `${normalizeEnglishStrict(enVal)}||${normalizeEnglishStrict(posVal || '')}`;
+        const existingSet = new Set(vocabList.map(i => makeKey(i.en, i.pos)));
+        let added = 0;
+        parsed.forEach(item => {
+          const itemKey = item ? makeKey(item.en, item.pos) : '';
+          if (item && item.en && item.gr && !existingSet.has(itemKey)) {
+            vocabList.push({
+              id: generateId(),
+              en: String(item.en).trim(),
+              gr: String(item.gr).trim(),
+              pos: String(item.pos || '').trim(),
+              level: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(String(item.level || '').toUpperCase()) ? String(item.level).toUpperCase() : 'A1',
+              type: ['word', 'sentence', 'conjunction'].includes(item.type) ? item.type : 'word',
+              known: !!item.known,
+              difficult: !!item.difficult,
+              correct: Number(item.correct) || 0,
+              wrong: Number(item.wrong) || 0
+            });
+            existingSet.add(itemKey);
+            added++;
+          }
+        });
+        saveVocab();
+        renderDashboard();
+        showToast(`Εισήχθησαν ${added} νέες εγγραφές από JSON.`, 'success');
+      } catch (err) {
+        showToast('Μη έγκυρο αρχείο JSON.', 'error');
+      }
+    }
+
+    function handlePastePreview() {
+      const text = document.getElementById('pasteImportArea').value.trim();
+      if (!text) {
+        showToast('Επικόλλησε πρώτα δεδομένα στο πλαίσιο.', 'warning');
+        return;
+      }
+      prepareDelimitedPreview(text);
+    }
+
+    function parseDelimitedText(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
+      if (lines.length === 0) return [];
+
+      // Detect delimiter from first 5 lines (Tab > Semicolon > Comma)
+      const sample = lines.slice(0, 5).join('\n');
+      let delimiter = ',';
+      if (sample.includes('\t')) delimiter = '\t';
+      else if (sample.includes(';')) delimiter = ';';
+
+      return lines.map(line => {
+        const cols = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === delimiter && !inQuotes) {
+            cols.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        cols.push(current.trim());
+        return cols;
+      });
+    }
+
+    function prepareDelimitedPreview(text) {
+      prepareRowsPreview(parseDelimitedText(text));
+    }
+
+    function prepareRowsPreview(rows) {
+      rawParsedRows = rows;
+      if (rawParsedRows.length === 0) {
+        showToast('Δεν βρέθηκαν δεδομένα προς εισαγωγή.', 'error');
+        return;
+      }
+
+      const maxCols = Math.max(...rawParsedRows.slice(0, 10).map(r => r.length));
+      const firstRow = rawParsedRows[0];
+
+      // Auto-detect if 1st row looks like headers
+      const headerKeywords = ['english', 'greek', 'αγγλικ', 'ελληνικ', 'level', 'επιπεδο', 'word', 'pos', 'type', 'cefr', 'translation', 'μεταφρασ'];
+      const looksLikeHeader = firstRow.some(cell => headerKeywords.some(k => cell.toLowerCase().includes(k)));
+      document.getElementById('importHasHeader').checked = looksLikeHeader;
+
+      const selectors = ['mapColEn', 'mapColGr', 'mapColPos', 'mapColLevel', 'mapColType'];
+      selectors.forEach((selId, idx) => {
+        const sel = document.getElementById(selId);
+        let opts = idx >= 2 ? '<option value="-1">— Καμία —</option>' : '';
+        for (let c = 0; c < maxCols; c++) {
+          const sample = firstRow[c] ? ` (${firstRow[c].slice(0, 18)})` : '';
+          opts += `<option value="${c}">Στήλη ${c + 1}${escapeHtml(sample)}</option>`;
+        }
+        sel.innerHTML = opts;
+      });
+
+      // Smart default mapping
+      document.getElementById('mapColEn').value = '0';
+      document.getElementById('mapColGr').value = maxCols > 1 ? '1' : '0';
+      document.getElementById('mapColPos').value = maxCols > 2 ? '2' : '-1';
+      document.getElementById('mapColLevel').value = maxCols > 3 ? '3' : '-1';
+      document.getElementById('mapColType').value = maxCols > 4 ? '4' : '-1';
+
+      if (looksLikeHeader) {
+        let foundMeaningsCol = false;
+        firstRow.forEach((h, idx) => {
+          const low = normalizeAnswer(h);
+          if (low.includes('eng') || low.includes('αγγλ') || low === 'word') document.getElementById('mapColEn').value = idx;
+          if (low.includes('πιθαν') || low.includes('εννοι')) {
+            document.getElementById('mapColGr').value = idx;
+            foundMeaningsCol = true;
+          } else if (!foundMeaningsCol && (low.includes('gre') || low.includes('ελλην') || low.includes('μεταφρ') || low.includes('trans'))) {
+            document.getElementById('mapColGr').value = idx;
+          }
+          if (low.includes('pos') || low.includes('μεροσ') || low.includes('speech') || low.includes('part')) document.getElementById('mapColPos').value = idx;
+          if (low.includes('lev') || low.includes('επιπεδ') || low.includes('cefr')) document.getElementById('mapColLevel').value = idx;
+          if (low.includes('type') || low.includes('τυπ') || low.includes('ειδοσ')) document.getElementById('mapColType').value = idx;
+        });
+      }
+
+      document.getElementById('importPreviewBox').classList.remove('hidden');
+      renderImportPreviewTable();
+      document.getElementById('importPreviewBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderImportPreviewTable() {
+      const hasHeader = document.getElementById('importHasHeader').checked;
+      const startIdx = hasHeader ? 1 : 0;
+      const dataRows = rawParsedRows.slice(startIdx);
+      const previewRows = dataRows.slice(0, 6);
+
+      const cEn = Number(document.getElementById('mapColEn').value);
+      const cGr = Number(document.getElementById('mapColGr').value);
+      const cPos = Number(document.getElementById('mapColPos').value);
+      const cLvl = Number(document.getElementById('mapColLevel').value);
+      const cType = Number(document.getElementById('mapColType').value);
+
+      document.getElementById('importPreviewSummary').textContent = `Βρέθηκαν ${dataRows.length} γραμμές (προβολή των πρώτων ${previewRows.length}).`;
+
+      document.getElementById('importPreviewBody').innerHTML = previewRows.map(r => `
+        <tr>
+          <td class="py-2 px-3 font-semibold">${escapeHtml(r[cEn] || '')}</td>
+          <td class="py-2 px-3">${escapeHtml(r[cGr] || '')}</td>
+          <td class="py-2 px-3 text-slate-500">${cPos >= 0 ? escapeHtml(r[cPos] || '') : '—'}</td>
+          <td class="py-2 px-3">${cLvl >= 0 ? escapeHtml(r[cLvl] || 'A1') : 'A1'}</td>
+          <td class="py-2 px-3">${cType >= 0 ? escapeHtml(r[cType] || 'word') : 'word'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function cancelImportPreview() {
+      rawParsedRows = [];
+      document.getElementById('importPreviewBox').classList.add('hidden');
+    }
+
+    function executeImport() {
+      const hasHeader = document.getElementById('importHasHeader').checked;
+      const dataRows = rawParsedRows.slice(hasHeader ? 1 : 0);
+
+      const cEn = Number(document.getElementById('mapColEn').value);
+      const cGr = Number(document.getElementById('mapColGr').value);
+      const cPos = Number(document.getElementById('mapColPos').value);
+      const cLvl = Number(document.getElementById('mapColLevel').value);
+      const cType = Number(document.getElementById('mapColType').value);
+
+      const makeKey = (enVal, posVal) => `${normalizeEnglishStrict(enVal)}||${normalizeEnglishStrict(posVal || '')}`;
+      const existingSet = new Set(vocabList.map(i => makeKey(i.en, i.pos)));
+      let added = 0;
+      let skipped = 0;
+
+      dataRows.forEach(r => {
+        const en = (r[cEn] || '').trim();
+        const gr = (r[cGr] || '').trim();
+        if (!en || !gr) return;
+
+        const pos = cPos >= 0 ? (r[cPos] || '').trim() : '';
+        const key = makeKey(en, pos);
+        if (existingSet.has(key)) {
+          skipped++;
+          return;
+        }
+        const rawLvl = cLvl >= 0 ? (r[cLvl] || '').toUpperCase().trim() : 'A1';
+        const level = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(rawLvl) ? rawLvl : 'A1';
+
+        const rawType = cType >= 0 ? (r[cType] || '').toLowerCase().trim() : 'word';
+        let type = 'word';
+        if (rawType.includes('sent') || rawType.includes('προτ') || en.split(/\s+/).length >= 4) type = 'sentence';
+        else if (rawType.includes('conj') || rawType.includes('συνδ')) type = 'conjunction';
+
+        vocabList.push({
+          id: generateId(),
+          en, gr, pos, level, type,
+          known: false, difficult: false, correct: 0, wrong: 0
+        });
+        existingSet.add(key);
+        added++;
+      });
+
+      saveVocab();
+      cancelImportPreview();
+      document.getElementById('pasteImportArea').value = '';
+      renderDashboard();
+      showToast(`Επιτυχής εισαγωγή! Προστέθηκαν ${added} εγγραφές (${skipped} διπλότυπες παραλείφθηκαν).`, 'success');
+    }
+
+    function confirmResetDefaults() {
+      openConfirmModal('Επαναφορά Δείγματος', 'Θέλεις να επαναφέρεις τις αρχικές ενδεικτικές λέξεις; Οι τρέχουσες λέξεις θα αντικατασταθούν.', () => {
+        vocabList = JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+        saveVocab();
+        renderDashboard();
+        renderVocabTable();
+        showToast('Έγινε επαναφορά του αρχικού δείγματος.', 'info');
+      });
+    }
+
+    function confirmClearAll() {
+      openConfirmModal('Διαγραφή Όλων', 'Προσοχή! Θα διαγραφούν όλες οι λέξεις από τη βάση. Συνέχεια;', () => {
+        vocabList = [];
+        saveVocab();
+        renderDashboard();
+        renderVocabTable();
+        showToast('Όλες οι εγγραφές διαγράφηκαν.', 'warning');
+      });
+    }
+
+    // =========================================================================
+    // 9B. GEMINI AI SENTENCE GENERATOR & SETTINGS
+    // =========================================================================
+    function updateApiKeyIndicator() {
+      const dot = document.getElementById('apiKeyDot');
+      if (dot) dot.classList.toggle('hidden', !settings.geminiApiKey);
+    }
+
+    function openApiSettingsModal() {
+      document.getElementById('inputGeminiApiKey').value = settings.geminiApiKey || '';
+      document.getElementById('inputGeminiModel').value = settings.geminiModel || 'gemini-3.5-flash-lite';
+      const modal = document.getElementById('apiSettingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('inputGeminiApiKey').focus();
+    }
+
+    function closeApiSettingsModal() {
+      const modal = document.getElementById('apiSettingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveApiSettingsForm(event) {
+      event.preventDefault();
+      settings.geminiApiKey = document.getElementById('inputGeminiApiKey').value.trim();
+      settings.geminiModel = document.getElementById('inputGeminiModel').value;
+      saveSettings();
+      updateApiKeyIndicator();
+      closeApiSettingsModal();
+      showToast('Οι ρυθμίσεις Gemini AI αποθηκεύτηκαν.', 'success');
+    }
+
+    function clearApiKey() {
+      settings.geminiApiKey = '';
+      document.getElementById('inputGeminiApiKey').value = '';
+      saveSettings();
+      updateApiKeyIndicator();
+      showToast('Το API key διαγράφηκε από τον browser.', 'info');
+    }
+
+    function resetAiSentenceBoxes() {
+      lastGeneratedSentence = null;
+      const qBox = document.getElementById('quizAiSentenceBox');
+      const fBox = document.getElementById('fcAiSentenceBox');
+      if (qBox) qBox.classList.add('hidden');
+      if (fBox) fBox.classList.add('hidden');
+      const btnSaveQ = document.getElementById('btnSaveAiSentenceQuiz');
+      const btnSaveF = document.getElementById('btnSaveAiSentenceFc');
+      if (btnSaveQ) { btnSaveQ.disabled = false; btnSaveQ.textContent = '+ Αποθήκευση στις Προτάσεις'; }
+      if (btnSaveF) { btnSaveF.disabled = false; btnSaveF.textContent = '+ Αποθήκευση στις Προτάσεις'; }
+    }
+
+    function revealAiSentenceGreek() {
+      const grEl = document.getElementById('quizAiSentenceGr');
+      const btn = document.getElementById('btnRevealAiGr');
+      if (grEl && lastGeneratedSentence) {
+        grEl.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
+      }
+    }
+
+    function speakGeneratedSentence() {
+      if (lastGeneratedSentence && lastGeneratedSentence.en) {
+        speakText(lastGeneratedSentence.en);
+      }
+    }
+
+    async function generateAiSentence(target) {
+      const item = practiceQueue[practiceIndex];
+      if (!item) return;
+
+      if (!settings.geminiApiKey) {
+        showToast('Βάλε πρώτα το δωρεάν Gemini API key σου στις ρυθμίσεις (⚙️).', 'warning');
+        openApiSettingsModal();
+        return;
+      }
+
+      const btn = document.getElementById(target === 'flashcard' ? 'btnGenSentenceFc' : 'btnGenSentenceQuiz');
+      const originalText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Δημιουργία...';
+      }
+
+      const model = settings.geminiModel || 'gemini-3.5-flash-lite';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
+
+      const prompt = `Create ONE natural, everyday English example sentence using the word "${item.en}" specifically as a "${item.pos || 'word'}" (meaning: "${item.gr}"), suitable for CEFR level ${item.level || 'A1'}. Keep the sentence clear and concise (6 to 14 words). Also provide its natural Greek translation. Return ONLY valid JSON in this exact format: {"en": "English sentence here.", "gr": "Ελληνική μετάφραση εδώ."}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.7
+            }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          const errMsg = data?.error?.message || `HTTP ${res.status}`;
+          if (res.status === 503) {
+            showToast('Το μοντέλο έχει προσωρινά φόρτο (503). Δοκίμασε ξανά σε λίγο.', 'warning');
+          } else if (res.status === 429) {
+            showToast('Έφτασες προσωρινά το δωρεάν όριο αιτημάτων (429).', 'warning');
+          } else if (res.status === 400 || res.status === 403) {
+            showToast('Μη έγκυρο API Key. Έλεγξέ το στις ρυθμίσεις (⚙️).', 'error');
+          } else {
+            showToast(`Σφάλμα Gemini API: ${errMsg}`, 'error');
+          }
+          return;
+        }
+
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(rawText);
+        const enSentence = String(parsed.en || '').trim();
+        const grSentence = String(parsed.gr || '').trim();
+
+        if (!enSentence || !grSentence) {
+          throw new Error('Κενή απάντηση από το μοντέλο.');
+        }
+
+        lastGeneratedSentence = {
+          en: enSentence,
+          gr: grSentence,
+          pos: item.pos || 'phrase',
+          level: item.level || 'A1'
+        };
+
+        if (target === 'flashcard') {
+          document.getElementById('fcAiSentenceEn').textContent = enSentence;
+          document.getElementById('fcAiSentenceGr').textContent = grSentence;
+          document.getElementById('fcAiSentenceBox').classList.remove('hidden');
+          const saveBtn = document.getElementById('btnSaveAiSentenceFc');
+          saveBtn.disabled = false;
+          saveBtn.textContent = '+ Αποθήκευση στις Προτάσεις';
+        } else {
+          document.getElementById('quizAiSentenceEn').textContent = enSentence;
+          const grEl = document.getElementById('quizAiSentenceGr');
+          const revealBtn = document.getElementById('btnRevealAiGr');
+          grEl.textContent = grSentence;
+          if (quizAnswered) {
+            grEl.classList.remove('hidden');
+            revealBtn.classList.add('hidden');
+          } else {
+            grEl.classList.add('hidden');
+            revealBtn.classList.remove('hidden');
+          }
+          document.getElementById('quizAiSentenceBox').classList.remove('hidden');
+          const saveBtn = document.getElementById('btnSaveAiSentenceQuiz');
+          saveBtn.disabled = false;
+          saveBtn.textContent = '+ Αποθήκευση στις Προτάσεις';
+        }
+      } catch (err) {
+        console.error('AI sentence error:', err);
+        showToast('Αδυναμία δημιουργίας πρότασης. Έλεγξε τη σύνδεσή σου.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+        }
+      }
+    }
+
+    function saveGeneratedSentence() {
+      if (!lastGeneratedSentence) return;
+      const key = normalizeEnglishStrict(lastGeneratedSentence.en);
+      const exists = vocabList.some(i => i.type === 'sentence' && normalizeEnglishStrict(i.en) === key);
+      if (exists) {
+        showToast('Αυτή η πρόταση υπάρχει ήδη στο λεξιλόγιό σου.', 'info');
+        return;
+      }
+      vocabList.unshift({
+        id: generateId(),
+        en: lastGeneratedSentence.en,
+        gr: lastGeneratedSentence.gr,
+        pos: lastGeneratedSentence.pos,
+        level: lastGeneratedSentence.level,
+        type: 'sentence',
+        known: false,
+        difficult: false,
+        correct: 0,
+        wrong: 0
+      });
+      saveVocab();
+      const btnQ = document.getElementById('btnSaveAiSentenceQuiz');
+      const btnF = document.getElementById('btnSaveAiSentenceFc');
+      if (btnQ) { btnQ.disabled = true; btnQ.textContent = '✓ Αποθηκεύτηκε'; }
+      if (btnF) { btnF.disabled = true; btnF.textContent = '✓ Αποθηκεύτηκε'; }
+      showToast('Η πρόταση αποθηκεύτηκε στην κατηγορία «Προτάσεις»!', 'success');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION & AUTO-SYNC WITH vocab.json
+    // =========================================================================
+    async function syncRemoteVocab() {
+      try {
+        const res = await fetch('./vocab.json', { cache: 'no-cache' });
+        if (!res.ok) return;
+        const remoteItems = await res.json();
+        if (!Array.isArray(remoteItems) || remoteItems.length === 0) return;
+
+        const hasSavedVocab = !!localStorage.getItem(STORAGE_KEY_VOCAB);
+        const isOnlyDefaultSeed = vocabList.length === DEFAULT_VOCAB.length &&
+          vocabList.every((item, idx) => item.id === DEFAULT_VOCAB[idx].id && !item.correct && !item.wrong);
+
+        if (!hasSavedVocab || isOnlyDefaultSeed) {
+          vocabList = remoteItems;
+          saveVocab();
+          renderDashboard();
+          showToast(`Φορτώθηκαν αυτόματα ${vocabList.length} λέξεις.`, 'success');
+          return;
+        }
+
+        const makeKey = (enVal, posVal) => `${normalizeEnglishStrict(enVal)}||${normalizeEnglishStrict(posVal || '')}`;
+        const existingKeys = new Set(vocabList.map(i => makeKey(i.en, i.pos)));
+        let added = 0;
+
+        remoteItems.forEach(item => {
+          if (!item || !item.en || !item.gr) return;
+          const key = makeKey(item.en, item.pos);
+          if (!existingKeys.has(key)) {
+            vocabList.push({
+              id: item.id || generateId(),
+              en: String(item.en).trim(),
+              gr: String(item.gr).trim(),
+              pos: String(item.pos || '').trim(),
+              level: item.level || 'A1',
+              type: item.type || 'word',
+              known: false,
+              difficult: false,
+              correct: 0,
+              wrong: 0
+            });
+            existingKeys.add(key);
+            added++;
+          }
+        });
+
+        if (added > 0) {
+          saveVocab();
+          renderDashboard();
+          showToast(`Προστέθηκαν ${added} νέες λέξεις από τη βάση.`, 'info');
+        }
+      } catch (err) {
+        console.warn('Remote vocab.json sync skipped:', err);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadAllData();
+      applyTheme();
+      applyVoiceControls();
+      updateApiKeyIndicator();
+      setupDropzone();
+      switchTab('dashboard');
+      await syncRemoteVocab();
+    });
+  </script>
+</body>
+</html>
