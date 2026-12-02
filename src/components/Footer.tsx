@@ -133,15 +133,6 @@ export default function Footer() {
         {/* ----- Copyright (Κοινό για όλες τις οθόνες) ----- */}
         <div className="text-sm text-center border-t pt-5 mt-8">
           {t('copyright')}
-          {/* ===== START: ΠΡΟΣΩΠΙΚΗ ΕΦΑΡΜΟΓΗ ΑΓΓΛΙΚΩΝ (ΔΙΑΓΡΑΦΗ ΕΔΩ) ===== */}
-          <a
-            href="/english/index.html"
-            title="BaseEnglish Pro"
-            className="ml-2 text-gray-400 hover:text-orange-600 transition-colors"
-          >
-            ·
-          </a>
-          {/* ===== END: ΠΡΟΣΩΠΙΚΗ ΕΦΑΡΜΟΓΗ ΑΓΓΛΙΚΩΝ ===== */}
         </div>
       </div>
     </footer>
